@@ -1,0 +1,9 @@
+app:
+  jwt:
+    secret: test-secret-that-is-definitely-longer-than-32-bytes
+    expiry-minutes: 60
+
+spring:
+  ai:
+    openai:
+      api-key: test-key-never-sent  # the real gateway is replaced by FakeLlmGateway

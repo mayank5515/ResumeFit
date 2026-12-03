@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: resumefit
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/resumefit}
+    username: ${DB_USER:resumefit}
+    password: ${DB_PASSWORD:resumefit}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    default-property-inclusion: non_null
+  ai:
+    openai:
+      # Without a key the app still starts; AI endpoints answer 503 with a clear message.
+      api-key: ${OPENAI_API_KEY:not-set}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+          dimensions: 1536
+    retry:
+      # Transport-level retries for 429/5xx. Invalid *content* is retried once by LlmService instead.
+      max-attempts: 3
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 8s
+    model:
+      # Only chat + embeddings are used; don't create image/audio/moderation clients.
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt:
+    # Must be at least 32 bytes. Always set JWT_SECRET outside local dev.
+    secret: ${JWT_SECRET:}
+    expiry-minutes: ${JWT_EXPIRY_MINUTES:1440}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost,http://localhost:5173}
+  llm:
+    api-key: ${spring.ai.openai.api-key}
+    chat-model: ${spring.ai.openai.chat.options.model}
+    embedding-model: ${spring.ai.openai.embedding.options.model}
+    embedding-dimensions: 1536
+    # Some newer models only accept the default temperature; set OPENAI_TEMPERATURE= (empty) for those.
+    temperature: ${OPENAI_TEMPERATURE:0.2}
+    # Resume/JD text beyond this is cut before it's sent to the model (cost and prompt-size guard).
+    max-input-chars: 30000
+  scoring:
+    # Raw cosine similarity between two professional documents rarely leaves ~0.2-0.85, so it is
+    # rescaled from [floor, ceiling] to 0-100 to make the embedding score meaningful.
+    cosine-floor: 0.20
+    cosine-ceiling: 0.85
+
+logging:
+  level:
+    com.resumefit: INFO

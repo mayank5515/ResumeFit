@@ -1,0 +1,109 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1654 >>
+stream
+BT
+50 760 Td
+/F2 16 Tf
+(Alex Morgan) Tj
+0 -16 Td
+/F1 10 Tf
+(Software Engineer  |  alex.morgan@example.com  |  github.com/alexmorgan-dev) Tj
+0 -16 Td
+/F1 10 Tf
+() Tj
+0 -18 Td
+/F2 12 Tf
+(SKILLS) Tj
+0 -16 Td
+/F1 10 Tf
+(Java, Spring Boot, PostgreSQL, Redis, Docker, REST APIs, React, TypeScript, Git) Tj
+0 -16 Td
+/F1 10 Tf
+() Tj
+0 -18 Td
+/F2 12 Tf
+(EXPERIENCE) Tj
+0 -16 Td
+/F2 10 Tf
+(Software Engineer - Acme Retail \(Jan 2023 - Present\)) Tj
+0 -16 Td
+/F1 10 Tf
+(- Built REST APIs in Java and Spring Boot for the order management system.) Tj
+0 -16 Td
+/F1 10 Tf
+(- Designed PostgreSQL schemas and wrote migrations for the inventory service.) Tj
+0 -16 Td
+/F1 10 Tf
+(- Containerised four services with Docker and set up local docker-compose environments.) Tj
+0 -16 Td
+/F1 10 Tf
+(- Reviewed pull requests and mentored two interns on testing practices.) Tj
+0 -16 Td
+/F2 10 Tf
+(Junior Developer - Brightline Labs \(Jul 2021 - Dec 2022\)) Tj
+0 -16 Td
+/F1 10 Tf
+(- Maintained a React and TypeScript admin dashboard used by the support team.) Tj
+0 -16 Td
+/F1 10 Tf
+(- Fixed production bugs in a Java monolith and added unit tests with JUnit.) Tj
+0 -16 Td
+/F1 10 Tf
+() Tj
+0 -18 Td
+/F2 12 Tf
+(PROJECTS) Tj
+0 -16 Td
+/F2 10 Tf
+(ShopLite - e-commerce demo \(Spring Boot, React\)) Tj
+0 -16 Td
+/F1 10 Tf
+(- Cart, checkout and order history with JWT authentication.) Tj
+0 -16 Td
+/F2 10 Tf
+(TaskFlow - personal kanban board \(TypeScript, React\)) Tj
+0 -16 Td
+/F1 10 Tf
+(- Drag-and-drop boards with local storage persistence.) Tj
+0 -16 Td
+/F1 10 Tf
+() Tj
+0 -18 Td
+/F2 12 Tf
+(EDUCATION) Tj
+0 -16 Td
+/F1 10 Tf
+(B.Tech in Computer Science - State Technical University, 2021) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001957 00000 n 
+0000002027 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2102
+%%EOF

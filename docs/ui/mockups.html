@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeFit — UI mockups</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:Inter,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-100 text-slate-800 text-sm">
+<header class="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap gap-4 items-center">
+  <strong class="text-base">ResumeFit mockups</strong>
+  <a class="text-indigo-600 hover:underline" href="#auth">Login</a>
+  <a class="text-indigo-600 hover:underline" href="#dashboard">Dashboard</a>
+  <a class="text-indigo-600 hover:underline" href="#upload">Upload</a>
+  <a class="text-indigo-600 hover:underline" href="#new">New analysis</a>
+  <a class="text-indigo-600 hover:underline" href="#result">Analysis result</a>
+  <a class="text-indigo-600 hover:underline" href="#versions">Versions</a>
+  <a class="text-indigo-600 hover:underline" href="#market">Market view</a>
+</header>
+
+<main class="max-w-6xl mx-auto p-6 space-y-12">
+
+<!-- LOGIN -->
+<section id="auth">
+  <h2 class="text-slate-500 mb-3">1 · Login / Register</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 py-16 flex justify-center">
+    <form class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+      <div class="text-center"><div class="text-xl font-semibold">◎ ResumeFit</div><p class="text-slate-500">Sign in to your account</p></div>
+      <label class="block"><span class="text-slate-600">Email</span><input class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" value="demo@resumefit.dev"></label>
+      <label class="block"><span class="text-slate-600">Password</span><input type="password" class="mt-1 w-full rounded-lg border border-rose-400 px-3 py-2" value="x"><span class="text-rose-600 text-xs">Password must be at least 8 characters</span></label>
+      <button type="button" class="w-full rounded-lg bg-indigo-600 text-white py-2 font-medium">Sign in</button>
+      <p class="text-center text-slate-500">New here? <a class="text-indigo-600" href="#">Create an account</a></p>
+    </form>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2 class="text-slate-500 mb-3">2 · Dashboard (inside the app shell)</h2>
+  <div class="grid grid-cols-[220px_1fr] rounded-xl overflow-hidden border border-slate-200 min-h-[460px]">
+    <nav class="bg-slate-900 text-slate-300 p-4 flex flex-col gap-1">
+      <div class="text-white font-semibold text-base mb-4">◎ ResumeFit</div>
+      <a class="px-3 py-2 rounded-lg bg-indigo-500/20 text-white">Dashboard</a>
+      <a class="px-3 py-2 rounded-lg">Resumes</a>
+      <a class="px-3 py-2 rounded-lg">New analysis</a>
+      <a class="px-3 py-2 rounded-lg">Versions</a>
+      <a class="px-3 py-2 rounded-lg">Market view</a>
+      <div class="mt-auto text-xs">AI quota<div class="h-1.5 bg-slate-700 rounded mt-1"><div class="h-1.5 bg-indigo-400 rounded w-[70%]"></div></div>14 / 20 this hour</div>
+      <div class="text-xs pt-3 border-t border-slate-700">demo@resumefit.dev · Log out</div>
+    </nav>
+    <div class="bg-slate-50 p-6 space-y-5">
+      <div class="flex justify-between items-center"><h1 class="text-2xl font-semibold">Welcome back, Demo</h1><button class="rounded-lg bg-indigo-600 text-white px-4 py-2">New analysis</button></div>
+      <div class="grid grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><div class="text-slate-500">Analyses</div><div class="text-2xl font-semibold">12</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><div class="text-slate-500">Average fit</div><div class="text-2xl font-semibold text-amber-600">71</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><div class="text-slate-500">Saved versions</div><div class="text-2xl font-semibold">5</div></div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200">
+        <div class="px-4 py-3 font-semibold border-b">Recent analyses</div>
+        <div class="divide-y">
+          <div class="px-4 py-3 flex justify-between"><span>Backend Engineer · Stripe <span class="text-slate-400">· 2h ago</span></span><span class="px-2 rounded bg-emerald-50 text-emerald-700 font-medium">84</span></div>
+          <div class="px-4 py-3 flex justify-between"><span>Java Developer · Atlassian <span class="text-slate-400">· yesterday</span></span><span class="px-2 rounded bg-amber-50 text-amber-700 font-medium">67</span></div>
+          <div class="px-4 py-3 flex justify-between"><span>Full-stack Engineer · Zomato <span class="text-slate-400">· 3d ago</span></span><span class="px-2 rounded bg-rose-50 text-rose-700 font-medium">48</span></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><div class="font-semibold mb-2">Latest versions</div><p class="text-slate-600">Stripe v2 — tailored</p><p class="text-slate-600">Atlassian v1</p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><div class="font-semibold mb-2">Market reports</div><p class="text-slate-600">Backend roles · 6 JDs</p><p class="text-slate-600">Java roles · 4 JDs</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- UPLOAD -->
+<section id="upload">
+  <h2 class="text-slate-500 mb-3">3 · Upload resume</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 p-6 grid md:grid-cols-2 gap-6">
+    <div class="space-y-4">
+      <h1 class="text-2xl font-semibold">Your resumes</h1>
+      <div class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 rounded-xl p-10 text-center">
+        <div class="text-3xl">⇪</div>
+        <p class="font-medium">Drop a PDF or DOCX here</p>
+        <p class="text-slate-500">or <span class="text-indigo-600">browse files</span> · max 5 MB</p>
+      </div>
+      <div class="bg-white rounded-lg border p-3"><div class="flex justify-between"><span>Demo_Resume.pdf</span><span class="text-slate-500">Parsing…</span></div><div class="h-1.5 bg-slate-200 rounded mt-2"><div class="h-1.5 bg-indigo-500 rounded w-2/3"></div></div></div>
+      <div class="bg-white rounded-xl border divide-y">
+        <div class="p-3 flex justify-between bg-indigo-50"><span class="font-medium">Demo_Resume.pdf</span><span class="text-slate-500">Dec 1</span></div>
+        <div class="p-3 flex justify-between"><span>Old_Resume_2025.docx</span><span class="text-slate-500">Oct 12</span></div>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl border p-5 space-y-3">
+      <div class="font-semibold">Parsed preview</div>
+      <div class="flex flex-wrap gap-2"><span class="px-2 py-0.5 rounded bg-slate-100">Java</span><span class="px-2 py-0.5 rounded bg-slate-100">Spring Boot</span><span class="px-2 py-0.5 rounded bg-slate-100">PostgreSQL</span><span class="px-2 py-0.5 rounded bg-slate-100">Redis</span><span class="px-2 py-0.5 rounded bg-slate-100">React</span></div>
+      <div><div class="font-medium">Software Engineer · Acme Corp</div>
+        <ul class="list-disc ml-5 text-slate-600"><li>Built REST APIs for the order system.</li><li>Improved caching for product pages.</li></ul></div>
+      <div><div class="font-medium">Project · ShopLite</div><ul class="list-disc ml-5 text-slate-600"><li>E-commerce demo with cart and checkout.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- NEW ANALYSIS -->
+<section id="new">
+  <h2 class="text-slate-500 mb-3">4 · New analysis</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 p-6">
+    <form class="max-w-2xl bg-white rounded-xl border p-6 space-y-4">
+      <h1 class="text-2xl font-semibold">New analysis</h1>
+      <label class="block"><span class="text-slate-600">Resume</span><select class="mt-1 w-full rounded-lg border px-3 py-2"><option>Demo_Resume.pdf</option></select></label>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="block"><span class="text-slate-600">Company</span><input class="mt-1 w-full rounded-lg border px-3 py-2" value="Stripe"></label>
+        <label class="block"><span class="text-slate-600">Role</span><input class="mt-1 w-full rounded-lg border px-3 py-2" value="Backend Engineer"></label>
+      </div>
+      <label class="block"><span class="text-slate-600">Job description</span><textarea rows="6" class="mt-1 w-full rounded-lg border px-3 py-2">We're looking for a backend engineer with Java, Spring Boot, Kafka…</textarea><span class="text-xs text-slate-400">2,140 / 20,000</span></label>
+      <div class="flex items-center gap-3"><button type="button" class="rounded-lg bg-indigo-600 text-white px-4 py-2">Analyze</button><span class="text-slate-500">◌ Parsing job description…</span></div>
+    </form>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result">
+  <h2 class="text-slate-500 mb-3">5 · Analysis result</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 p-6 space-y-6">
+    <div class="flex justify-between items-start">
+      <div><h1 class="text-2xl font-semibold">Backend Engineer · Stripe</h1><p class="text-slate-500">Senior · Demo_Resume.pdf</p></div>
+      <button class="rounded-lg bg-indigo-600 text-white px-4 py-2">Save tailored version</button>
+    </div>
+    <div class="bg-white rounded-xl border p-5 grid md:grid-cols-[220px_1fr] gap-6 items-center">
+      <svg viewBox="0 0 160 100" class="w-52" role="img" aria-label="Fit score 76 out of 100">
+        <path d="M15 90 A65 65 0 0 1 145 90" fill="none" stroke="#e2e8f0" stroke-width="12" stroke-linecap="round"/>
+        <path d="M15 90 A65 65 0 0 1 128 46" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round"/>
+        <text x="80" y="80" text-anchor="middle" font-size="26" font-weight="600" fill="#0f172a">76</text>
+        <text x="80" y="96" text-anchor="middle" font-size="10" fill="#64748b">fit score</text>
+      </svg>
+      <div class="space-y-3">
+        <p class="text-slate-600">Semantic similarity <b>72</b> × 0.4 + AI rubric <b>79</b> × 0.6</p>
+        <div><div class="text-xs uppercase text-slate-400 mb-1">Matched</div><div class="flex flex-wrap gap-2">
+          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">✓ Java</span><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">✓ Spring Boot</span><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">✓ PostgreSQL</span></div></div>
+        <div><div class="text-xs uppercase text-slate-400 mb-1">Missing</div><div class="flex flex-wrap gap-2">
+          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">✗ Kafka <b class="text-[10px] ml-1">MUST</b></span><span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">✗ Kubernetes <span class="text-[10px] ml-1">NICE</span></span></div></div>
+        <div><div class="text-xs uppercase text-slate-400 mb-1">Weak (no evidence in bullets)</div><div class="flex flex-wrap gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700" title="Listed in skills but no bullet shows Redis usage">⚠ Redis</span></div></div>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div class="font-semibold text-base">Bullet rewrites</div>
+      <div class="bg-white rounded-xl border p-4 space-y-2">
+        <p class="text-slate-400 line-through">Built REST APIs for the order system.</p>
+        <p>Built Spring Boot REST APIs for the order system backed by PostgreSQL.</p>
+        <div class="flex justify-between items-center"><span class="text-indigo-600 text-xs">+ Spring Boot · + PostgreSQL</span>
+          <div class="flex gap-2"><button class="rounded-lg border px-3 py-1">Reject</button><button class="rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 px-3 py-1">✓ Accepted</button></div></div>
+      </div>
+      <div class="bg-white rounded-xl border border-amber-300 p-4 space-y-2">
+        <p class="text-slate-400 line-through">Improved caching for product pages.</p>
+        <p>Improved Redis caching for product pages, reducing load.</p>
+        <div class="flex justify-between items-center"><span class="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700">⚠ Unsupported: “Redis” and “reducing load” aren't in the original</span>
+          <div class="flex gap-2"><button class="rounded-lg border px-3 py-1">Reject</button><button class="rounded-lg border px-3 py-1">Accept</button></div></div>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div class="font-semibold text-base">Proof-of-skill projects</div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border p-4"><div class="flex justify-between"><b>Kafka</b><span class="text-slate-500">⏱ 8 h</span></div><p class="my-1">Event-driven order pipeline: producer, consumer and a dead-letter topic.</p><p class="text-slate-500 text-xs">Proves: async messaging, idempotent consumers, retries</p></div>
+        <div class="bg-white rounded-xl border p-4"><div class="flex justify-between"><b>Redis</b><span class="text-slate-500">⏱ 4 h</span></div><p class="my-1">Add a cache-aside layer to a REST API with TTL and hit-rate metrics.</p><p class="text-slate-500 text-xs">Proves: caching strategy and invalidation</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VERSIONS -->
+<section id="versions">
+  <h2 class="text-slate-500 mb-3">6 · Versions + diff</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 p-6 grid md:grid-cols-[260px_1fr] gap-6">
+    <div class="bg-white rounded-xl border divide-y">
+      <div class="p-3 text-xs uppercase text-slate-400">Stripe · Backend Engineer</div>
+      <div class="p-3 bg-indigo-50"><b>Stripe v2</b><div class="text-slate-500 text-xs">Dec 2 · from v1</div></div>
+      <div class="p-3"><b>Stripe v1</b><div class="text-slate-500 text-xs">Dec 1 · from original</div></div>
+      <div class="p-3 text-xs uppercase text-slate-400">Atlassian · Java Developer</div>
+      <div class="p-3"><b>Atlassian v1</b><div class="text-slate-500 text-xs">Nov 28</div></div>
+    </div>
+    <div class="bg-white rounded-xl border p-4 space-y-3">
+      <div class="flex gap-2 items-center"><select class="rounded-lg border px-2 py-1"><option>Original</option></select> ⇄ <select class="rounded-lg border px-2 py-1"><option>Stripe v2</option></select><span class="ml-auto text-slate-500">Split · <span class="text-indigo-600">Unified</span></span></div>
+      <div class="grid grid-cols-2 font-mono text-xs border rounded-lg overflow-hidden">
+        <div class="p-2 border-r">Developed backend services.</div><div class="p-2">Developed backend services.</div>
+        <div class="p-2 border-r bg-rose-50 text-rose-700">- Built REST APIs for the order system.</div><div class="p-2 bg-emerald-50 text-emerald-700">+ Built Spring Boot REST APIs for the order system backed by PostgreSQL.</div>
+        <div class="p-2 border-r">Improved caching for product pages.</div><div class="p-2">Improved caching for product pages.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKET -->
+<section id="market">
+  <h2 class="text-slate-500 mb-3">7 · Market view</h2>
+  <div class="bg-slate-50 rounded-xl border border-slate-200 p-6 grid md:grid-cols-[260px_1fr] gap-6">
+    <div class="bg-white rounded-xl border p-4 space-y-2">
+      <div class="font-semibold">Pick 3–10 JDs</div>
+      <label class="flex gap-2"><input type="checkbox" checked> Stripe · Backend</label>
+      <label class="flex gap-2"><input type="checkbox" checked> Atlassian · Java</label>
+      <label class="flex gap-2"><input type="checkbox" checked> Zomato · Full-stack</label>
+      <label class="flex gap-2"><input type="checkbox"> Swiggy · SDE-2</label>
+      <div class="text-slate-500 text-xs">3 selected</div>
+      <button class="w-full rounded-lg bg-indigo-600 text-white py-2">Generate report</button>
+    </div>
+    <div class="bg-white rounded-xl border p-4">
+      <div class="font-semibold mb-3">Skill demand across 3 JDs</div>
+      <div class="grid grid-cols-[110px_1fr_70px] gap-x-3 gap-y-2 items-center">
+        <span>java</span><div class="h-4 rounded bg-emerald-500 w-full"></div><span class="text-emerald-700">100% ✓</span>
+        <span>spring boot</span><div class="h-4 rounded bg-emerald-500 w-full"></div><span class="text-emerald-700">100% ✓</span>
+        <span>kafka</span><div class="h-4 rounded bg-rose-500 w-2/3"></div><span class="text-rose-700">67% ✗</span>
+        <span>docker</span><div class="h-4 rounded bg-emerald-500 w-2/3"></div><span class="text-emerald-700">67% ✓</span>
+        <span>kubernetes</span><div class="h-4 rounded bg-rose-500 w-1/3"></div><span class="text-rose-700">33% ✗</span>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Green = on your resume · red = gap. Skill names normalized (e.g. “springboot” → “spring boot”).</p>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
