@@ -5,7 +5,18 @@ export interface Bullet {
   text: string
 }
 
+export interface Contact {
+  name: string
+  email: string
+  phone: string
+  location: string
+  links: string[]
+}
+
 export interface ParsedResume {
+  /** Absent on resumes parsed before contact/summary existed (filled in on first download). */
+  contact?: Contact
+  summary?: string
   skills: string[]
   experience: { company: string; role: string; period: string; bullets: Bullet[] }[]
   projects: { name: string; bullets: Bullet[]; tech: string[] }[]

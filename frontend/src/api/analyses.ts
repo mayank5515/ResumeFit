@@ -10,6 +10,21 @@ export interface Rubric {
   responsibilitiesFit: number
 }
 
+export interface BulletRewrite {
+  sourceBulletId: string
+  original: string
+  rewritten: string
+  keywordsAdded: string[]
+  unsupportedClaims: string[]
+}
+
+export interface ProofOfSkill {
+  skill: string
+  miniProject: string
+  estimatedHours: number
+  whatItProves: string
+}
+
 export interface AnalysisDetail {
   id: number
   resume: { id: number; fileName: string }
@@ -22,6 +37,9 @@ export interface AnalysisDetail {
   missing: { skill: string; priority: Priority }[]
   weak: { skill: string; reason: string }[]
   summary?: string
+  /** Absent until generated. */
+  rewrites?: BulletRewrite[]
+  proofOfSkill?: ProofOfSkill[]
   createdAt: string
 }
 
@@ -42,4 +60,11 @@ export const analysesApi = {
   list: () => api<AnalysisSummary[]>('/analyses'),
   get: (id: number) => api<AnalysisDetail>(`/analyses/${id}`),
   create: (input: CreateAnalysisInput) => api<AnalysisDetail>('/analyses', { method: 'POST', body: { ...input } }),
+  generateRewrites: (id: number, bulletIds?: string[]) =>
+    api<{ analysisId: number; rewrites: BulletRewrite[] }>(`/analyses/${id}/rewrites`, {
+      method: 'POST',
+      body: bulletIds ? { bulletIds } : {},
+    }),
+  generateProof: (id: number) =>
+    api<{ analysisId: number; items: ProofOfSkill[] }>(`/analyses/${id}/proof`, { method: 'POST' }),
 }

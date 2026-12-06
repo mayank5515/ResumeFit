@@ -70,7 +70,7 @@ public class SecurityConfig {
         cfg.setAllowedOrigins(corsProperties.allowedOrigins());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        cfg.setExposedHeaders(List.of("X-RateLimit-Remaining", "Retry-After"));
+        cfg.setExposedHeaders(List.of("X-RateLimit-Remaining", "Retry-After", "Content-Disposition"));
         cfg.setMaxAge(Duration.ofHours(1));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cfg);

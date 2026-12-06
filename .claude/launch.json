@@ -4,9 +4,9 @@
     {
       "name": "frontend-fake-ai",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "5174", "--strictPort", "--bypass-lock"],
       "env": { "VITE_DEV_API_TARGET": "http://localhost:8090" },
-      "port": 5173
+      "port": 5174
     }
   ]
 }

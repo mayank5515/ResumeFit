@@ -4,8 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resumefit.common.error.BadRequestException;
 import com.resumefit.common.error.NotFoundException;
+import com.resumefit.llm.LlmOutputException;
 import com.resumefit.llm.LlmService;
 import com.resumefit.llm.LlmTask;
+import com.resumefit.llm.LlmUnavailableException;
 import com.resumefit.llm.Prompts;
 import com.resumefit.resume.ResumeDtos.ResumeDetail;
 import com.resumefit.resume.ResumeDtos.ResumeSummary;
@@ -80,6 +82,32 @@ public class ResumeService {
     /** For other features: the entity, scoped to the user (404 otherwise). */
     public Resume find(Long userId, Long id) {
         return resumes.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Resume", id));
+    }
+
+    /** Header text sent for backfill: names and contact details sit at the top of a resume. */
+    private static final int HEADER_CHARS = 4000;
+
+    /**
+     * The parsed resume including contact and summary. Resumes parsed before those fields existed
+     * get them extracted once (one small AI call) and stored. If the AI isn't available, the export
+     * still works, just without a header.
+     */
+    public ParsedResume parsedWithHeader(Resume r) {
+        ParsedResume p = parsed(r);
+        if (p.hasHeader()) return p;
+        String top = r.getRawText().length() > HEADER_CHARS ? r.getRawText().substring(0, HEADER_CHARS) : r.getRawText();
+        try {
+            ResumeHeader h = llm.structured(LlmTask.PARSE_HEADER, Prompts.PARSE_HEADER,
+                    "<document>\n" + top + "\n</document>", ResumeHeader.class);
+            ParsedResume updated = p.withHeader(h.contact(), h.summary());
+            r.setParsedJson(objectMapper.valueToTree(updated));
+            resumes.save(r);
+            log.info("resume header backfilled id={}", r.getId());
+            return updated;
+        } catch (LlmUnavailableException | LlmOutputException e) {
+            log.warn("resume header backfill skipped id={}: {}", r.getId(), e.getMessage());
+            return p.withHeader(Contact.EMPTY, "");
+        }
     }
 
     public ParsedResume parsed(Resume r) {

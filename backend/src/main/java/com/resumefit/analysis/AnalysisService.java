@@ -71,7 +71,7 @@ public class AnalysisService {
         a.setMatchedJson(objectMapper.valueToTree(gap.matched()));
         a.setMissingJson(objectMapper.valueToTree(gap.missing()));
         a.setWeakJson(objectMapper.valueToTree(gap.weak()));
-        a.setSuggestionsJson(objectMapper.valueToTree(new Insights(assessment.summary(), assessment.rubric())));
+        a.setSuggestionsJson(objectMapper.valueToTree(new Insights(assessment.summary(), assessment.rubric(), null, null)));
         a = analyses.save(a);
         log.info("analysis id={} user={} cosine={} embeddingScore={} llmScore={} score={}", a.getId(), userId,
                 String.format("%.4f", cosine), embeddingScore, llmScore, score);
@@ -100,6 +100,30 @@ public class AnalysisService {
         return analyses.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Analysis", id));
     }
 
+    /** The stored insights (summary, rubric, rewrites, proof); never null. */
+    public Insights insights(Analysis a) {
+        Insights i = read(a.getSuggestionsJson(), new TypeReference<>() {});
+        return i != null ? i : new Insights(null, null, null, null);
+    }
+
+    /** Applies a change to the stored insights of the user's analysis and saves it. */
+    @Transactional
+    public Insights updateInsights(Long userId, Long analysisId, java.util.function.UnaryOperator<Insights> change) {
+        Analysis a = find(userId, analysisId);
+        Insights updated = change.apply(insights(a));
+        a.setSuggestionsJson(objectMapper.valueToTree(updated));
+        analyses.save(a);
+        return updated;
+    }
+
+    /** Matched / missing / weak lists as stored, for features that build on an analysis. */
+    public GapResult gap(Analysis a) {
+        return new GapResult(
+                read(a.getMatchedJson(), new TypeReference<>() {}),
+                read(a.getMissingJson(), new TypeReference<>() {}),
+                read(a.getWeakJson(), new TypeReference<>() {}));
+    }
+
     private String gapPrompt(ParsedResume resume, ParsedJd jd) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("jobDescription", jd);
@@ -112,7 +136,7 @@ public class AnalysisService {
     }
 
     private AnalysisDetail toDetail(Analysis a, Resume resume, JobDescription jd, ParsedJd parsedJd) {
-        Insights insights = read(a.getSuggestionsJson(), new TypeReference<>() {});
+        Insights insights = insights(a);
         return new AnalysisDetail(
                 a.getId(),
                 new ResumeRef(resume.getId(), resume.getFileName()),
@@ -123,6 +147,8 @@ public class AnalysisService {
                 read(a.getMissingJson(), new TypeReference<>() {}),
                 read(a.getWeakJson(), new TypeReference<>() {}),
                 insights == null ? null : insights.summary(),
+                insights == null ? null : insights.rewrites(),
+                insights == null ? null : insights.proofOfSkill(),
                 a.getCreatedAt());
     }
 

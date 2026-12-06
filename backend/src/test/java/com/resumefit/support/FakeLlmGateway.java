@@ -28,7 +28,16 @@ public class FakeLlmGateway implements LlmGateway {
                "bullets":["Built REST APIs in Java and Spring Boot for the order system",
                           "Designed PostgreSQL schemas and ran services with Docker"]}],
              "projects":[{"name":"ShopLite","bullets":["E-commerce demo with cart and checkout"],"tech":["React","Java"]}],
-             "education":[{"institution":"State University","degree":"B.Tech Computer Science","year":"2022"}]}
+             "education":[{"institution":"State University","degree":"B.Tech Computer Science","year":"2022"}],
+             "contact":{"name":"Jane Developer","email":"jane@example.com","phone":"+1 555 0100","location":"Pune, India",
+                        "links":["github.com/jane-dev"]},
+             "summary":"Backend engineer who likes clean APIs."}
+            """;
+
+    /** Header for resumes stored before contact/summary existed. */
+    public static final String HEADER_JSON = """
+            {"contact":{"name":"Jane Developer","email":"jane@example.com","phone":"","location":"","links":[]},
+             "summary":""}
             """;
 
     public static final String JD_JSON = """
@@ -46,6 +55,35 @@ public class FakeLlmGateway implements LlmGateway {
              "missing":[{"skill":"Kafka","priority":"MUST"},{"skill":"Kubernetes","priority":"MUST"}],
              "weak":[],
              "summary":"Solid Java and Spring Boot background; Kafka is the main gap."}
+            """;
+
+    /**
+     * The first rewrite invents "40%" and "Kafka" while the model reports no unsupported claims, so
+     * tests can prove that Java's own check catches them.
+     */
+    public static final String REWRITE_JSON = """
+            {"rewrites":[
+              {"sourceBulletId":"exp0-b0",
+               "rewritten":"Built Spring Boot REST APIs in Java for the order system, cutting latency by 40% with Kafka",
+               "keywordsAdded":["REST APIs","Kafka"],"unsupportedClaims":[]},
+              {"sourceBulletId":"exp0-b1",
+               "rewritten":"Designed PostgreSQL schemas and containerised the services with Docker",
+               "keywordsAdded":[],"unsupportedClaims":[]},
+              {"sourceBulletId":"proj0-b0",
+               "rewritten":"Built an e-commerce demo with cart and checkout flows",
+               "keywordsAdded":[],"unsupportedClaims":["describes checkout flows in more detail than the original"]}
+            ]}
+            """;
+
+    public static final String PROOF_JSON = """
+            {"items":[
+              {"skill":"Kafka","miniProject":"Event-driven order pipeline with a Kafka producer, consumer and dead-letter topic.",
+               "estimatedHours":8,"whatItProves":"Async messaging and idempotent consumers."},
+              {"skill":"Kubernetes","miniProject":"Deploy the ShopLite API to a local kind cluster with a Helm chart.",
+               "estimatedHours":6,"whatItProves":"Container orchestration basics: deployments, services, config."},
+              {"skill":"Redis","miniProject":"Add a cache-aside layer with TTLs and hit-rate metrics to a REST API.",
+               "estimatedHours":4,"whatItProves":"Caching strategy and invalidation."}
+            ]}
             """;
 
     private final Map<LlmTask, Deque<String>> queued = new EnumMap<>(LlmTask.class);
@@ -70,8 +108,11 @@ public class FakeLlmGateway implements LlmGateway {
         Deque<String> q = queued.get(request.task());
         String text = q != null && !q.isEmpty() ? q.poll() : switch (request.task()) {
             case PARSE_RESUME -> RESUME_JSON;
+            case PARSE_HEADER -> HEADER_JSON;
             case PARSE_JD -> JD_JSON;
             case GAP_ANALYSIS -> GAP_JSON;
+            case REWRITE_BULLETS -> REWRITE_JSON;
+            case PROOF_OF_SKILL -> PROOF_JSON;
         };
         return new LlmCompletion(text, "fake-model", 100, 50);
     }

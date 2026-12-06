@@ -10,12 +10,34 @@ import java.util.stream.Stream;
  * The stored shape of a parsed resume (resumes.parsed_json). Every bullet has a stable ID assigned
  * in Java ({@code exp0-b1}, {@code proj2-b0}), so later features (rewrites, versions) can refer to
  * bullets without trusting the LLM to invent or keep IDs.
+ * <p>
+ * {@code contact} and {@code summary} were added later: resumes parsed before that have them as
+ * {@code null}, and {@link #hasHeader()} is false until the header is extracted on demand.
  */
 public record ParsedResume(
         List<String> skills,
         List<Experience> experience,
         List<Project> projects,
-        List<Education> education) {
+        List<Education> education,
+        Contact contact,
+        String summary) {
+
+    public ParsedResume(List<String> skills, List<Experience> experience, List<Project> projects,
+                        List<Education> education) {
+        this(skills, experience, projects, education, null, null);
+    }
+
+    /** Same content, with the header replaced. */
+    public ParsedResume withHeader(Contact newContact, String newSummary) {
+        return new ParsedResume(skills, experience, projects, education,
+                newContact == null ? Contact.EMPTY : newContact, newSummary == null ? "" : newSummary.strip());
+    }
+
+    /** Whether contact/summary have been extracted (they may still be empty if the resume has none). */
+    @JsonIgnore
+    public boolean hasHeader() {
+        return contact != null;
+    }
 
     public record Bullet(String id, String text) {}
 
@@ -47,7 +69,8 @@ public record ParsedResume(
                 .map(e -> new Education(str(e.institution()), str(e.degree()), str(e.year())))
                 .toList();
 
-        return new ParsedResume(skills, List.copyOf(experience), List.copyOf(projects), education);
+        return new ParsedResume(skills, List.copyOf(experience), List.copyOf(projects), education,
+                x.contact() == null ? Contact.EMPTY : x.contact(), str(x.summary()));
     }
 
     /** All bullets in document order. */

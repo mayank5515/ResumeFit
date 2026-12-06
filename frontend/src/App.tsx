@@ -13,6 +13,8 @@ import ResumesPage from './pages/ResumesPage'
 
 // The result page pulls in Recharts; load it on demand to keep the first bundle small.
 const AnalysisResultPage = lazy(() => import('./pages/AnalysisResultPage'))
+// The diff viewer is heavy too; only the Versions page needs it.
+const VersionsPage = lazy(() => import('./pages/VersionsPage'))
 
 export default function App() {
   return (
@@ -34,7 +36,14 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route path="versions" element={<ComingSoonPage title="Versions" subtitle="Tailored resume versions and diffs." phase={3} />} />
+          <Route
+            path="versions"
+            element={
+              <Suspense fallback={<CardSkeleton lines={4} />}>
+                <VersionsPage />
+              </Suspense>
+            }
+          />
           <Route path="market" element={<ComingSoonPage title="Market view" subtitle="Skill demand across several job descriptions." phase={4} />} />
         </Route>
       </Route>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { resumesApi, type ResumeDetail, type ResumeSummary } from '../api/resumes'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
+import { DownloadButtons } from '../components/DownloadButtons'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorState } from '../components/ErrorState'
 import { FileDropzone } from '../components/FileDropzone'
@@ -150,6 +151,10 @@ function ResumePreview({ id }: { id: number }) {
         </div>
       </header>
       {remove.isError && <Alert>{errorMessage(remove.error)}</Alert>}
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <DownloadButtons path={`/resumes/${id}/export`} what={data.fileName} size="sm" />
+        <span>in a clean, ATS-friendly template</span>
+      </div>
       <ParsedResumeView detail={data} />
     </article>
   )
@@ -160,9 +165,22 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 function ParsedResumeView({ detail }: { detail: ResumeDetail }) {
-  const { skills, experience, projects, education } = detail.parsed
+  const { contact, summary, skills, experience, projects, education } = detail.parsed
+  const details = contact ? [contact.email, contact.phone, contact.location, ...contact.links].filter(Boolean) : []
   return (
     <div className="space-y-5 text-sm">
+      {contact && (contact.name || details.length > 0) && (
+        <section>
+          {contact.name && <div className="text-base font-semibold text-slate-900">{contact.name}</div>}
+          {details.length > 0 && <div className="text-xs text-slate-500">{details.join(' · ')}</div>}
+        </section>
+      )}
+      {summary && (
+        <section>
+          <SectionTitle>Summary</SectionTitle>
+          <p className="text-slate-700">{summary}</p>
+        </section>
+      )}
       <section>
         <SectionTitle>Skills</SectionTitle>
         {skills.length ? (

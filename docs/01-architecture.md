@@ -32,6 +32,7 @@ com.resumefit
   rewrite/     bullet rewriter
   proof/       proof-of-skill
   version/     resume versions + DiffService (pure)
+  export/      DOCX (POI) / PDF (PDFBox) download of versions and original resumes
   market/      SkillNormalizer (pure), MarketService
   llm/         LlmService, prompt templates, JSON schema validation, cache, usage logging
   ratelimit/   Bucket4j filter (LLM routes only)
@@ -62,10 +63,12 @@ Every table has `created_at` and (except `users`) a `user_id` with an index. Emb
 (text-embedding-3-small).
 
 ### JSON shapes
-- `resumes.parsed_json`: `{skills[], experience[{company, role, bullets[{id, text}]}], projects[{name, bullets[{id,text}], tech[]}], education[]}`.
+- `resumes.parsed_json`: `{contact{name,email,phone,location,links[]}, summary, skills[], experience[{company, role, period, bullets[{id, text}]}], projects[{name, bullets[{id,text}], tech[]}], education[]}`.
+  `contact`/`summary` are absent on resumes parsed before they existed and are backfilled on first export.
   Bullet IDs (`exp0-b1`, `proj1-b0`) are assigned **in Java** after parsing, so they are stable and never invented by the LLM.
 - `job_descriptions.parsed_json`: `{role, seniority, mustHave[], niceToHave[], responsibilities[]}`
-- `resume_versions.content_json`: the full parsed resume with accepted rewrites applied.
+- `resume_versions.content_json`: the full parsed resume with accepted rewrites applied (same shape and bullet ids as the original).
+- `analyses.suggestions_json`: `{summary, rubric, rewrites[]?, proofOfSkill[]?}`. Rewrites and proof are added when generated.
 
 ## LlmService design
 One entry point: `<T> T call(LlmTask task, Map<String,Object> vars, Class<T> type)`.
@@ -95,8 +98,9 @@ understands requirements but varies from run to run. Mixing them makes the score
 
 ## Hallucination controls
 - The rewriter only gets the original bullets (with IDs) and the JD. The system prompt forbids new metrics, tools or experience.
-- Output is per bullet `{sourceBulletId, original, rewritten, keywordsAdded[], unsupportedClaims[]}`.
-- Java post-check: any number or known tech term in `rewritten` that isn't in `original` and isn't already listed
+- The model returns `{sourceBulletId, rewritten, keywordsAdded[], unsupportedClaims[]}`; `original` is filled in by Java
+  from the stored resume, and unknown/missing/duplicate ids trigger the retry.
+- Java post-check (`UnsupportedClaimDetector`): any number or known tool/skill in `rewritten` that isn't in `original`
   is **added** to `unsupportedClaims`. The UI shows ⚠, and the user must accept each rewrite explicitly.
 
 ## Security

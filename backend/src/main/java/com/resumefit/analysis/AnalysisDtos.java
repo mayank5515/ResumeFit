@@ -5,6 +5,8 @@ import com.resumefit.analysis.GapAssessment.Rubric;
 import com.resumefit.analysis.GapAssessment.WeakSkill;
 import com.resumefit.jd.JdDtos.CreateJdRequest;
 import com.resumefit.jd.ParsedJd;
+import com.resumefit.proof.ProofOfSkill;
+import com.resumefit.rewrite.BulletRewrite;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -33,8 +35,20 @@ public final class AnalysisDtos {
 
     public record JdRef(Long id, String company, String role, ParsedJd.Seniority seniority) {}
 
-    /** Stored in analyses.suggestions_json. */
-    public record Insights(String summary, Rubric rubric) {}
+    /**
+     * Stored in analyses.suggestions_json. Rewrites and proof-of-skill are null until generated,
+     * so reopening an analysis shows them without paying for another AI call.
+     */
+    public record Insights(String summary, Rubric rubric, List<BulletRewrite> rewrites, List<ProofOfSkill> proofOfSkill) {
+
+        public Insights withRewrites(List<BulletRewrite> r) {
+            return new Insights(summary, rubric, r, proofOfSkill);
+        }
+
+        public Insights withProofOfSkill(List<ProofOfSkill> p) {
+            return new Insights(summary, rubric, rewrites, p);
+        }
+    }
 
     public record AnalysisDetail(
             Long id,
@@ -48,5 +62,7 @@ public final class AnalysisDtos {
             List<MissingSkill> missing,
             List<WeakSkill> weak,
             String summary,
+            List<BulletRewrite> rewrites,
+            List<ProofOfSkill> proofOfSkill,
             Instant createdAt) {}
 }

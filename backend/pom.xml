@@ -25,6 +25,9 @@
         <spring-ai.version>1.1.8</spring-ai.version>
         <tika.version>3.4.0</tika.version>
         <json-schema-validator.version>1.5.9</json-schema-validator.version>
+        <!-- Same versions Tika already brings in; declared because the export code uses them directly. -->
+        <poi.version>5.5.1</poi.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
 
     <dependencyManagement>
@@ -131,6 +134,18 @@
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parser-microsoft-module</artifactId>
+        </dependency>
+
+        <!-- Resume export: DOCX (POI) and PDF (PDFBox) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Boilerplate -->

@@ -102,6 +102,39 @@ export async function api<T>(path: string, options: { method?: string; body?: Bo
   return data as T
 }
 
+/**
+ * Downloads a file from an authenticated endpoint. A plain <a href> can't send the JWT header,
+ * so the file is fetched, turned into a blob URL and saved under the server's file name.
+ */
+export async function downloadFile(path: string, fallbackName = 'download'): Promise<void> {
+  const headers: Record<string, string> = {}
+  const token = tokenStore.get()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { headers })
+  } catch {
+    throw new ApiError({ status: 0, message: "Couldn't reach the server. Check your connection and try again." })
+  }
+  if (!res.ok) {
+    if (res.status === 401 && token) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    const data = safeJson(await res.text())
+    throw new ApiError(isErrorBody(data) ? data : { status: res.status, message: defaultMessage(res.status) })
+  }
+
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 function safeJson(text: string): unknown {
   try {
     return JSON.parse(text)

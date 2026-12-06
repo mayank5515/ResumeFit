@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ResumeFit API",
-    "description": "ResumeFit API, Phase 1-2. Run the whole collection in order (Run collection): Register saves a token and the AI requests save resumeId / jdId / analysisId for the ones after them.\n\nVariables (Collection -> Variables):\n- baseUrl: http://localhost:8080 for a backend started from IntelliJ, http://localhost:8081 for the Docker backend container. Don't use http://localhost (nginx): it only forwards /api, so the health check would get the website.\n\nAI requests (Resumes / Job descriptions / Analyses) need OPENAI_API_KEY on the backend; without it they return 503 'AI features need OPENAI_API_KEY'. Each takes ~5-30 s.\n\nFile uploads use postman/sample-resume.pdf. Set Postman's working directory (Settings -> General -> Working directory) to the project root, or re-select the file in the request's Body tab.",
+    "description": "ResumeFit API, Phase 1-3. Run the whole collection in order (Run collection): Register saves a token and the AI requests save resumeId / jdId / analysisId for the ones after them.\n\nVariables (Collection -> Variables):\n- baseUrl: http://localhost:8080 for a backend started from IntelliJ, http://localhost:8081 for the Docker backend container. Don't use http://localhost (nginx): it only forwards /api, so the health check would get the website.\n\nAI requests (Resumes / Job descriptions / Analyses) need OPENAI_API_KEY on the backend; without it they return 503 'AI features need OPENAI_API_KEY'. Each takes ~5-30 s.\n\nFile uploads use postman/sample-resume.pdf. Set Postman's working directory (Settings -> General -> Working directory) to the project root, or re-select the file in the request's Body tab.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -31,6 +31,22 @@
     },
     {
       "key": "analysisId",
+      "value": ""
+    },
+    {
+      "key": "firstBulletId",
+      "value": ""
+    },
+    {
+      "key": "firstRewritten",
+      "value": ""
+    },
+    {
+      "key": "versionId",
+      "value": ""
+    },
+    {
+      "key": "childVersionId",
       "value": ""
     }
   ],
@@ -413,6 +429,7 @@
                   "pm.test('bullets get stable ids from the server', () => {",
                   "  pm.expect(body.parsed.experience[0].bullets[0].id).to.eql('exp0-b0');",
                   "});",
+                  "pm.test('header extracted (contact + summary fields)', () => {\n  pm.expect(body.parsed.contact).to.have.property('name');\n  pm.expect(body.parsed).to.have.property('summary');\n});",
                   "pm.collectionVariables.set('resumeId', body.id);"
                 ]
               }
@@ -818,6 +835,443 @@
       ]
     },
     {
+      "name": "Rewrites, proof and versions (AI)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Generate rewrites (all bullets)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const rewrites = pm.response.json().rewrites;",
+                  "pm.test('one rewrite per bullet with the stored original', () => {",
+                  "  pm.expect(rewrites).to.be.an('array').that.is.not.empty;",
+                  "  rewrites.forEach(r => {",
+                  "    pm.expect(r.sourceBulletId).to.match(/^(exp|proj)\\d+-b\\d+$/);",
+                  "    pm.expect(r.original).to.be.a('string').and.not.empty;",
+                  "    pm.expect(r.unsupportedClaims).to.be.an('array');",
+                  "    pm.expect(r.keywordsAdded).to.be.an('array');",
+                  "  });",
+                  "});",
+                  "pm.test('no duplicate bullets', () => {",
+                  "  const ids = rewrites.map(r => r.sourceBulletId);",
+                  "  pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "});",
+                  "// Remember one rewrite that actually changes the text, for the version requests below.",
+                  "const pick = rewrites.find(r => r.rewritten.trim() !== r.original.trim()) || rewrites[0];",
+                  "pm.collectionVariables.set('firstBulletId', pick.sourceBulletId);",
+                  "pm.collectionVariables.set('firstRewritten', JSON.stringify(pick.rewritten).slice(1, -1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/analyses/{{analysisId}}/rewrites"
+          }
+        },
+        {
+          "name": "Rewrites are stored on the analysis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('GET analysis returns the rewrites without a new AI call', () =>",
+                  "  pm.expect(pm.response.json().rewrites).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analyses/{{analysisId}}"
+          }
+        },
+        {
+          "name": "Rewrite unknown bullet → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names the bad id', () => pm.expect(pm.response.json().message).to.include('exp99-b99'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bulletIds\": [\"exp99-b99\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/analyses/{{analysisId}}/rewrites"
+          }
+        },
+        {
+          "name": "Generate proof-of-skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "pm.test('each item is complete with sensible hours', () => {",
+                  "  pm.expect(items).to.be.an('array');",
+                  "  items.forEach(i => {",
+                  "    pm.expect(i.skill).to.be.a('string').and.not.empty;",
+                  "    pm.expect(i.miniProject).to.be.a('string').and.not.empty;",
+                  "    pm.expect(i.whatItProves).to.be.a('string').and.not.empty;",
+                  "    pm.expect(i.estimatedHours).to.be.within(1, 80);",
+                  "  });",
+                  "});",
+                  "pm.test('at most 8 skills, no duplicates', () => {",
+                  "  pm.expect(items.length).to.be.at.most(8);",
+                  "  const s = items.map(i => i.skill.toLowerCase());",
+                  "  pm.expect(new Set(s).size).to.eql(s.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/analyses/{{analysisId}}/proof"
+          }
+        },
+        {
+          "name": "Save version (accept one rewrite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const v = pm.response.json();",
+                  "pm.test('accepted rewrite is applied to that bullet', () => {",
+                  "  const all = [...v.content.experience.flatMap(e => e.bullets), ...v.content.projects.flatMap(p => p.bullets)];",
+                  "  const b = all.find(x => x.id === pm.collectionVariables.get('firstBulletId'));",
+                  "  pm.expect(b.text).to.eql(JSON.parse('\"' + pm.collectionVariables.get('firstRewritten') + '\"'));",
+                  "});",
+                  "pm.test('linked to the job', () => pm.expect(v.jdId).to.eql(Number(pm.collectionVariables.get('jdId'))));",
+                  "pm.collectionVariables.set('versionId', v.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"jdId\": {{jdId}},\n  \"label\": \"Postman v1\",\n  \"acceptedRewrites\": [\n    { \"sourceBulletId\": \"{{firstBulletId}}\", \"rewritten\": \"{{firstRewritten}}\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/versions"
+          }
+        },
+        {
+          "name": "Save child version (builds on v1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('remembers its parent', () => pm.expect(pm.response.json().parentVersionId).to.eql(Number(pm.collectionVariables.get('versionId'))));",
+                  "pm.collectionVariables.set('childVersionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"jdId\": {{jdId}},\n  \"label\": \"Postman v2\",\n  \"parentVersionId\": {{versionId}},\n  \"acceptedRewrites\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/versions"
+          }
+        },
+        {
+          "name": "List versions for this job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('both versions, newest first, child knows parent label', () => {",
+                  "  pm.expect(list.map(v => v.id)).to.include.members([Number(pm.collectionVariables.get('versionId')), Number(pm.collectionVariables.get('childVersionId'))]);",
+                  "  const child = list.find(v => v.id === Number(pm.collectionVariables.get('childVersionId')));",
+                  "  pm.expect(child.parentLabel).to.eql('Postman v1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions?resumeId={{resumeId}}&jdId={{jdId}}"
+          }
+        },
+        {
+          "name": "Get version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has content', () => pm.expect(pm.response.json().content.experience).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/{{versionId}}"
+          }
+        },
+        {
+          "name": "Download version (DOCX)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('is a Word file', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/vnd.openxmlformats-officedocument.wordprocessingml.document'));",
+                  "pm.test('downloads with a .docx file name', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/^attachment; filename=\"[a-z0-9-]+\\.docx\"$/);",
+                  "});",
+                  "pm.test('not empty', () => pm.expect(pm.response.responseSize).to.be.above(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/{{versionId}}/export?format=docx"
+          }
+        },
+        {
+          "name": "Download version (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));",
+                  "pm.test('downloads with a .pdf file name', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/filename=\"[a-z0-9-]+\\.pdf\"/));",
+                  "pm.test('starts with the PDF signature', () => pm.expect(pm.response.text().slice(0, 5)).to.eql('%PDF-'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/{{versionId}}/export?format=pdf"
+          }
+        },
+        {
+          "name": "Download original resume (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('named ...-original.pdf', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include('original.pdf'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resumes/{{resumeId}}/export?format=pdf"
+          }
+        },
+        {
+          "name": "Download with bad format → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('says which formats work', () => pm.expect(pm.response.json().message).to.eql('format must be docx or pdf'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/{{versionId}}/export?format=rtf"
+          }
+        },
+        {
+          "name": "Diff original vs v1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('exactly the accepted bullet changed', () => {",
+                  "  pm.expect(d.stats.changed).to.eql(1);",
+                  "  const c = d.changes.find(x => x.type === 'CHANGED');",
+                  "  pm.expect(c.bulletId).to.eql(pm.collectionVariables.get('firstBulletId'));",
+                  "});",
+                  "pm.test('both sides rendered as text', () => {",
+                  "  pm.expect(d.leftText).to.be.a('string').and.not.empty;",
+                  "  pm.expect(d.rightText).to.be.a('string').and.not.empty;",
+                  "  pm.expect(d.from.kind).to.eql('ORIGINAL');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/diff?from=original:{{resumeId}}&to={{versionId}}"
+          }
+        },
+        {
+          "name": "Diff v1 vs v2 (no changes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nothing changed between them', () => pm.expect(pm.response.json().stats.changed).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/diff?from={{versionId}}&to={{childVersionId}}"
+          }
+        },
+        {
+          "name": "Diff with a bad reference → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/diff?from=latest&to={{versionId}}"
+          }
+        },
+        {
+          "name": "Save version with unknown bullet → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names the bad id', () => pm.expect(pm.response.json().message).to.include('exp99-b99'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"label\": \"Bad\",\n  \"acceptedRewrites\": [ { \"sourceBulletId\": \"exp99-b99\", \"rewritten\": \"x\" } ]\n}"
+            },
+            "url": "{{baseUrl}}/api/versions"
+          }
+        },
+        {
+          "name": "Get unknown version → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/999999999"
+          }
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "auth": {
         "type": "bearer",
@@ -830,6 +1284,43 @@
         ]
       },
       "item": [
+        {
+          "name": "Delete version v1 (child is kept)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/versions/{{versionId}}"
+          }
+        },
+        {
+          "name": "Child version survives without a parent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('parent link cleared', () => pm.expect(pm.response.json().parentVersionId).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/versions/{{childVersionId}}"
+          }
+        },
         {
           "name": "Delete resume (cascades its analyses)",
           "event": [

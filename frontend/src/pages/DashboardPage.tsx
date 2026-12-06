@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { analysesApi } from '../api/analyses'
+import { originalRef, versionsApi } from '../api/versions'
 import { useAuth } from '../auth/useAuth'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorState } from '../components/ErrorState'
@@ -12,13 +13,14 @@ import { formatDate, formatScore } from '../lib/format'
 export default function DashboardPage() {
   const { user } = useAuth()
   const analyses = useQuery({ queryKey: ['analyses'], queryFn: analysesApi.list })
+  const versions = useQuery({ queryKey: ['versions'], queryFn: () => versionsApi.list() })
 
   const items = analyses.data ?? []
   const average = items.length ? items.reduce((sum, a) => sum + a.score, 0) / items.length : null
   const metrics = [
     { label: 'Analyses', value: analyses.isPending ? null : String(items.length) },
     { label: 'Average fit', value: analyses.isPending ? null : average === null ? '—' : formatScore(average) },
-    { label: 'Saved versions', value: '—' },
+    { label: 'Saved versions', value: versions.isPending ? null : versions.isError ? '—' : String(versions.data.length) },
   ]
 
   return (
@@ -81,6 +83,37 @@ export default function DashboardPage() {
                     </span>
                   </span>
                   <ScoreBadge score={a.score} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {versions.data && versions.data.length > 0 && (
+        <section className="mt-6 rounded-xl border border-slate-200 bg-white">
+          <h2 className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
+            Latest versions
+            <Link to="/versions" className="text-xs font-medium text-indigo-600 hover:underline">
+              See all
+            </Link>
+          </h2>
+          <ul className="divide-y divide-slate-100">
+            {versions.data.slice(0, 4).map((v) => (
+              <li key={v.id}>
+                <Link
+                  to={`/versions?from=${encodeURIComponent(v.parentVersionId ? String(v.parentVersionId) : originalRef(v.resumeId))}&to=${v.id}`}
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-slate-50"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-slate-900">{v.label}</span>
+                    <span className="text-xs text-slate-500">
+                      {v.company ? `${v.role} · ${v.company}` : v.resumeFileName} · {formatDate(v.createdAt)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-slate-500">
+                    {v.changedBullets} {v.changedBullets === 1 ? 'change' : 'changes'}
+                  </span>
                 </Link>
               </li>
             ))}
