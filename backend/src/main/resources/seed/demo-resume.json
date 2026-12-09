@@ -1,0 +1,40 @@
+{
+  "skills": ["Java", "Spring Boot", "PostgreSQL", "Redis", "Docker", "REST APIs", "React", "TypeScript", "Git"],
+  "experience": [
+    {
+      "company": "Acme Retail",
+      "role": "Software Engineer",
+      "period": "Jan 2023 - Present",
+      "bullets": [
+        "Built REST APIs in Java and Spring Boot for the order management system.",
+        "Designed PostgreSQL schemas and wrote migrations for the inventory service.",
+        "Containerised four services with Docker and set up local docker-compose environments.",
+        "Reviewed pull requests and mentored two interns on testing practices."
+      ]
+    },
+    {
+      "company": "Brightline Labs",
+      "role": "Junior Developer",
+      "period": "Jul 2021 - Dec 2022",
+      "bullets": [
+        "Maintained a React and TypeScript admin dashboard used by the support team.",
+        "Fixed production bugs in a Java monolith and added unit tests with JUnit."
+      ]
+    }
+  ],
+  "projects": [
+    {"name": "ShopLite", "bullets": ["Cart, checkout and order history with JWT authentication."], "tech": ["Spring Boot", "React"]},
+    {"name": "TaskFlow", "bullets": ["Drag-and-drop boards with local storage persistence."], "tech": ["TypeScript", "React"]}
+  ],
+  "education": [
+    {"institution": "State Technical University", "degree": "B.Tech in Computer Science", "year": "2021"}
+  ],
+  "contact": {
+    "name": "Alex Morgan",
+    "email": "alex.morgan@example.com",
+    "phone": "+1 555 0142",
+    "location": "Pune, India",
+    "links": ["github.com/alexmorgan-dev"]
+  },
+  "summary": "Backend-leaning software engineer with three years of experience building Java and Spring Boot services."
+}

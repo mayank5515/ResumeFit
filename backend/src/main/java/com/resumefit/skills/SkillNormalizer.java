@@ -60,6 +60,24 @@ public final class SkillNormalizer {
             Map.entry("sqlserver", "sql server"),
             Map.entry("mssql", "sql server"));
 
+    /**
+     * Knowing the key implies knowing each value: PostgreSQL experience covers a "SQL" requirement,
+     * Spring Boot covers "Spring". Deliberately small and conservative: only clear-cut cases.
+     */
+    private static final Map<String, Set<String>> IMPLIES = Map.ofEntries(
+            Map.entry("postgresql", Set.of("sql")),
+            Map.entry("mysql", Set.of("sql")),
+            Map.entry("sql server", Set.of("sql")),
+            Map.entry("oracle", Set.of("sql")),
+            Map.entry("mariadb", Set.of("sql")),
+            Map.entry("sqlite", Set.of("sql")),
+            Map.entry("spring boot", Set.of("spring")),
+            Map.entry("typescript", Set.of("javascript")),
+            Map.entry("next.js", Set.of("react")),
+            Map.entry("github actions", Set.of("ci/cd")),
+            Map.entry("jenkins", Set.of("ci/cd")),
+            Map.entry("gitlab ci", Set.of("ci/cd")));
+
     private static final Pattern SPACES = Pattern.compile("\\s+");
     /** Keeps characters that are meaningful in tech names: c++, c#, .net, node.js, ci/cd. */
     private static final Pattern NOISE = Pattern.compile("[^a-z0-9+#./ ]");
@@ -111,6 +129,13 @@ public final class SkillNormalizer {
             if (canonical.equals(ALIASES.get(squash(token)))) return true;
         }
         return false;
+    }
+
+    /** Canonical skills plus everything they imply, e.g. [postgresql] → [postgresql, sql]. */
+    public static Set<String> withImplied(Collection<String> skills) {
+        Set<String> out = new LinkedHashSet<>(normalizeAll(skills));
+        for (String s : List.copyOf(out)) out.addAll(IMPLIES.getOrDefault(s, Set.of()));
+        return out;
     }
 
     /** Text normalized the same way as skill names, but keeping every word. */

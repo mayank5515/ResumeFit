@@ -1,0 +1,38 @@
+[
+  {
+    "company": "Northwind Payments",
+    "role": "Backend Engineer",
+    "rawText": "Backend Engineer, Northwind Payments (fictional company for the ResumeFit demo).\n\nWhat you'll do\n- Build and own payment APIs end to end.\n- Design event-driven services that process millions of transactions.\n- Keep our systems observable and reliable.\n\nYou have\n- 3+ years of Java and Spring Boot.\n- Hands-on experience with Kafka and PostgreSQL.\n- Experience designing REST APIs.\n\nNice to have\n- Kubernetes, Redis, AWS.",
+    "parsed": {
+      "role": "Backend Engineer",
+      "seniority": "MID",
+      "mustHave": ["Java", "Spring Boot", "Kafka", "PostgreSQL", "REST APIs"],
+      "niceToHave": ["Kubernetes", "Redis", "AWS"],
+      "responsibilities": ["Build and own payment APIs end to end.", "Design event-driven services that process millions of transactions.", "Keep systems observable and reliable."]
+    }
+  },
+  {
+    "company": "Bluepeak Software",
+    "role": "Senior Java Developer",
+    "rawText": "Senior Java Developer, Bluepeak Software (fictional company for the ResumeFit demo).\n\nResponsibilities\n- Design microservices for our B2B SaaS platform.\n- Review code and mentor junior engineers.\n- Improve CI/CD pipelines and test coverage.\n\nRequired\n- 5+ years of Java, Spring Boot and microservices.\n- Docker and Kubernetes in production.\n- Strong SQL (PostgreSQL or MySQL).\n\nPreferred\n- AWS, Terraform, React.",
+    "parsed": {
+      "role": "Senior Java Developer",
+      "seniority": "SENIOR",
+      "mustHave": ["Java", "Spring Boot", "Microservices", "Docker", "Kubernetes", "SQL"],
+      "niceToHave": ["AWS", "Terraform", "React"],
+      "responsibilities": ["Design microservices for the B2B SaaS platform.", "Review code and mentor junior engineers.", "Improve CI/CD pipelines and test coverage."]
+    }
+  },
+  {
+    "company": "QuickBite",
+    "role": "Software Engineer, Backend",
+    "rawText": "Software Engineer, Backend at QuickBite (fictional company for the ResumeFit demo).\n\nYou will\n- Build high-traffic ordering and delivery services.\n- Work closely with mobile and web teams on APIs.\n\nMust have\n- Java and Spring Boot.\n- Redis and caching strategies.\n- Kafka or another message broker.\n- REST APIs.\n\nGood to have\n- Go, AWS, Docker.",
+    "parsed": {
+      "role": "Software Engineer, Backend",
+      "seniority": "MID",
+      "mustHave": ["Java", "Spring Boot", "Redis", "Kafka", "REST APIs"],
+      "niceToHave": ["Go", "AWS", "Docker"],
+      "responsibilities": ["Build high-traffic ordering and delivery services.", "Work with mobile and web teams on APIs."]
+    }
+  }
+]

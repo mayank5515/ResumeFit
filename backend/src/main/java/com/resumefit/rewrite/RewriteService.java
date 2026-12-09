@@ -46,6 +46,11 @@ public class RewriteService {
      * rewrite gets Java's own unsupported-claim check on top of what the model reports.
      */
     public RewritesResponse generate(Long userId, Long analysisId, List<String> bulletIds) {
+        return generate(userId, analysisId, bulletIds, false);
+    }
+
+    /** @param regenerate skip the cached answer and ask the model again */
+    public RewritesResponse generate(Long userId, Long analysisId, List<String> bulletIds, boolean regenerate) {
         Analysis analysis = analysisService.find(userId, analysisId);
         ParsedResume resume = resumeService.parsed(resumeService.find(userId, analysis.getResumeId()));
         ParsedJd jd = jdService.parsed(jdService.find(userId, analysis.getJdId()));
@@ -54,7 +59,8 @@ public class RewriteService {
         List<String> ids = bullets.stream().map(ParsedResume.Bullet::id).toList();
 
         RewriteBatch batch = llm.structured(LlmTask.REWRITE_BULLETS, Prompts.REWRITE_BULLETS,
-                prompt(jd, bullets), RewriteBatch.class, b -> b.problems(ids));
+                prompt(jd, bullets), RewriteBatch.class, b -> b.problems(ids),
+                regenerate ? LlmService.CacheMode.REFRESH : LlmService.CacheMode.USE);
 
         List<String> vocabulary = vocabulary(resume, jd);
         Map<String, RewriteBatch.Item> byId = batch.rewrites().stream()

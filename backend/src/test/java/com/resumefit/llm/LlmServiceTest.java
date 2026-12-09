@@ -2,6 +2,7 @@ package com.resumefit.llm;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resumefit.support.FakeLlmGateway;
+import com.resumefit.support.InMemoryLlmCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,12 +18,14 @@ class LlmServiceTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private final LlmProperties props = new LlmProperties("k", "m", "e", 0.2, FakeLlmGateway.DIMENSIONS, 100);
     private FakeLlmGateway gateway;
+    private InMemoryLlmCache cache;
     private LlmService service;
 
     @BeforeEach
     void setUp() {
         gateway = new FakeLlmGateway();
-        service = new LlmService(gateway, new JsonSchemaValidator(mapper), mapper, props);
+        cache = new InMemoryLlmCache();
+        service = new LlmService(gateway, new JsonSchemaValidator(mapper), mapper, props, cache);
     }
 
     private Sample call() {
@@ -89,7 +92,7 @@ class LlmServiceTest {
     void embeddingDimensionsAreChecked() {
         assertThat(service.embed("hello world")).hasSize(FakeLlmGateway.DIMENSIONS);
         LlmService wrongDims = new LlmService(gateway, new JsonSchemaValidator(mapper), mapper,
-                new LlmProperties("k", "m", "e", 0.2, 3072, 100));
+                new LlmProperties("k", "m", "e", 0.2, 3072, 100), new InMemoryLlmCache());
         assertThatThrownBy(() -> wrongDims.embed("hello")).isInstanceOf(LlmUnavailableException.class)
                 .hasMessageContaining("expected 3072");
     }
@@ -107,5 +110,57 @@ class LlmServiceTest {
         assertThatThrownBy(() -> real.embed("x"))
                 .isInstanceOf(LlmUnavailableException.class)
                 .hasMessageContaining("OPENAI_API_KEY");
+    }
+
+    // ---- caching ----
+
+    @Test
+    void secondIdenticalCallIsServedFromCache() {
+        gateway.enqueue(LlmTask.PARSE_JD, "{\"name\":\"a\",\"score\":5,\"tags\":[]}");
+        Sample first = call();
+        Sample second = call();
+        assertThat(second).isEqualTo(first);
+        assertThat(gateway.requests()).hasSize(1);
+        assertThat(cache.texts).hasSize(1);
+    }
+
+    @Test
+    void differentInputIsADifferentCacheEntry() {
+        gateway.enqueue(LlmTask.PARSE_JD, "{\"name\":\"a\",\"score\":5,\"tags\":[]}", "{\"name\":\"b\",\"score\":6,\"tags\":[]}");
+        call();
+        Sample other = service.structured(LlmTask.PARSE_JD, "system", "another user prompt", Sample.class);
+        assertThat(other.name()).isEqualTo("b");
+        assertThat(gateway.requests()).hasSize(2);
+    }
+
+    @Test
+    void refreshSkipsTheCacheAndReplacesTheEntry() {
+        gateway.enqueue(LlmTask.PARSE_JD, "{\"name\":\"old\",\"score\":5,\"tags\":[]}", "{\"name\":\"new\",\"score\":6,\"tags\":[]}");
+        call();
+        Sample refreshed = service.structured(LlmTask.PARSE_JD, "system", "user", Sample.class,
+                s -> List.of(), LlmService.CacheMode.REFRESH);
+        assertThat(refreshed.name()).isEqualTo("new");
+        assertThat(call().name()).isEqualTo("new"); // cache now holds the refreshed answer
+        assertThat(gateway.requests()).hasSize(2);
+    }
+
+    @Test
+    void invalidAnswersAreNeverCachedAndStaleEntriesAreIgnored() {
+        gateway.enqueue(LlmTask.PARSE_JD, "nope", "{\"name\":\"a\",\"score\":5,\"tags\":[]}");
+        call();
+        assertThat(cache.texts.values()).allMatch(v -> v.contains("\"name\":\"a\""));
+
+        // Simulate an entry written under an older schema.
+        cache.texts.replaceAll((k, v) -> "{\"name\":\"a\"}");
+        gateway.enqueue(LlmTask.PARSE_JD, "{\"name\":\"fresh\",\"score\":1,\"tags\":[]}");
+        assertThat(call().name()).isEqualTo("fresh");
+    }
+
+    @Test
+    void embeddingsAreCached() {
+        float[] a = service.embed("hello world");
+        float[] b = service.embed("hello world");
+        assertThat(b).isEqualTo(a);
+        assertThat(cache.vectors).hasSize(1);
     }
 }

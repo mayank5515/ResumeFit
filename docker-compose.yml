@@ -47,6 +47,12 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-set}
       OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      AI_REQUESTS_PER_HOUR: ${AI_REQUESTS_PER_HOUR:-20}
+      LLM_CACHE_ENABLED: ${LLM_CACHE_ENABLED:-true}
+      LLM_CACHE_TTL: ${LLM_CACHE_TTL:-7d}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      SEED_DEMO_EMAIL: ${SEED_DEMO_EMAIL:-demo@resumefit.dev}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
 

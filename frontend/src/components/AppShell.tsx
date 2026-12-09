@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { quotaApi } from '../api/quota'
 import { useAuth } from '../auth/useAuth'
 import { Logo } from './Logo'
 
@@ -34,15 +36,52 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+function QuotaMeter() {
+  const quota = useQuery({ queryKey: ['quota'], queryFn: quotaApi.get, refetchInterval: 60_000, staleTime: 0 })
+  if (!quota.data) {
+    return (
+      <div>
+        <div className="flex justify-between">
+          <span>AI requests</span>
+          <span>…</span>
+        </div>
+        <div className="mt-1 h-1.5 rounded bg-slate-700" aria-hidden="true" />
+      </div>
+    )
+  }
+  const { limit, remaining, secondsUntilNext } = quota.data
+  const pct = Math.round((remaining / limit) * 100)
+  const bar = remaining === 0 ? 'bg-rose-400' : remaining <= Math.ceil(limit / 4) ? 'bg-amber-400' : 'bg-indigo-400'
+  return (
+    <div title="AI-powered actions (upload, analysis, rewrites, projects) you can run this hour. One comes back every few minutes.">
+      <div className="flex justify-between">
+        <span>AI requests left</span>
+        <span className={remaining === 0 ? 'text-rose-300' : ''}>
+          {remaining} / {limit}
+        </span>
+      </div>
+      <div
+        className="mt-1 h-1.5 rounded bg-slate-700"
+        role="meter"
+        aria-label="AI requests left this hour"
+        aria-valuemin={0}
+        aria-valuemax={limit}
+        aria-valuenow={remaining}
+      >
+        <div className={`h-1.5 rounded ${bar}`} style={{ width: `${pct}%` }} />
+      </div>
+      {remaining === 0 && secondsUntilNext > 0 && (
+        <p className="mt-1 text-rose-300">Next one in {Math.ceil(secondsUntilNext / 60)} min</p>
+      )}
+    </div>
+  )
+}
+
 function SidebarFooter() {
   const { user, signOut } = useAuth()
   return (
     <div className="space-y-3 border-t border-slate-700 pt-4 text-xs text-slate-400">
-      {/* Filled with live numbers once rate limiting lands in Phase 4. */}
-      <div>
-        <div className="flex justify-between"><span>AI quota</span><span>20 / hour</span></div>
-        <div className="mt-1 h-1.5 rounded bg-slate-700" aria-hidden="true" />
-      </div>
+      <QuotaMeter />
       <div className="flex items-center justify-between gap-2">
         <span className="truncate" title={user?.email}>{user?.displayName ?? user?.email}</span>
         <button type="button" onClick={signOut} className="rounded px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white">

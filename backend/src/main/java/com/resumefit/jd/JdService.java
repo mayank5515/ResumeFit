@@ -78,6 +78,16 @@ public class JdService {
         return jds.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Job description", id));
     }
 
+    /** The JD's embedding, computed and stored on first use if it's missing (e.g. seeded data). */
+    public float[] embedding(JobDescription jd) {
+        if (jd.getEmbedding() == null) {
+            jd.setEmbedding(llm.embed(jd.getRawText()));
+            jds.save(jd);
+            log.info("jd embedding backfilled id={}", jd.getId());
+        }
+        return jd.getEmbedding();
+    }
+
     public ParsedJd parsed(JobDescription jd) {
         try {
             return objectMapper.treeToValue(jd.getParsedJson(), ParsedJd.class);

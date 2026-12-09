@@ -123,8 +123,7 @@ export async function downloadFile(path: string, fallbackName = 'download'): Pro
     throw new ApiError(isErrorBody(data) ? data : { status: res.status, message: defaultMessage(res.status) })
   }
 
-  const disposition = res.headers.get('Content-Disposition') ?? ''
-  const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
+  const name = fileNameFrom(res.headers.get('Content-Disposition')) ?? fallbackName
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
   a.href = url
@@ -133,6 +132,11 @@ export async function downloadFile(path: string, fallbackName = 'download'): Pro
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** `attachment; filename="a.pdf"` → `a.pdf` (also without quotes); null when absent. */
+export function fileNameFrom(disposition: string | null): string | null {
+  return /filename="?([^";]+)"?/i.exec(disposition ?? '')?.[1] ?? null
 }
 
 function safeJson(text: string): unknown {

@@ -3,6 +3,7 @@ package com.resumefit.jd;
 import com.resumefit.jd.JdDtos.CreateJdRequest;
 import com.resumefit.jd.JdDtos.JdDetail;
 import com.resumefit.jd.JdDtos.JdSummary;
+import com.resumefit.ratelimit.AiRateLimited;
 import com.resumefit.security.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class JdController {
     private final JdService jdService;
     private final CurrentUser currentUser;
 
+    @AiRateLimited
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public JdDetail create(@Valid @RequestBody CreateJdRequest request) {

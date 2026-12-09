@@ -3,6 +3,7 @@ package com.resumefit.analysis;
 import com.resumefit.analysis.AnalysisDtos.AnalysisDetail;
 import com.resumefit.analysis.AnalysisDtos.AnalysisSummary;
 import com.resumefit.analysis.AnalysisDtos.CreateAnalysisRequest;
+import com.resumefit.ratelimit.AiRateLimited;
 import com.resumefit.security.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class AnalysisController {
     private final AnalysisService analysisService;
     private final CurrentUser currentUser;
 
+    @AiRateLimited
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AnalysisDetail create(@Valid @RequestBody CreateAnalysisRequest request) {

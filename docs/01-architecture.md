@@ -33,9 +33,11 @@ com.resumefit
   proof/       proof-of-skill
   version/     resume versions + DiffService (pure)
   export/      DOCX (POI) / PDF (PDFBox) download of versions and original resumes
-  market/      SkillNormalizer (pure), MarketService
+  skills/      SkillNormalizer (pure): canonical skill names + aliases
   llm/         LlmService, prompt templates, JSON schema validation, cache, usage logging
-  ratelimit/   Bucket4j filter (LLM routes only)
+  ratelimit/   Bucket4j per-user quota on @AiRateLimited endpoints (interceptor) + /api/quota
+  market/      market view: skill frequency across 3-10 JDs (pure Java, no AI)
+  dashboard/   one-request dashboard aggregate
 ```
 
 ## Data model
@@ -108,7 +110,8 @@ understands requirements but varies from run to run. Mixing them makes the score
 - `JwtAuthFilter` puts a `UserPrincipal(id, email)` in the security context; the `CurrentUser` helper reads it.
 - `userId` is **never** taken from request bodies or params. Another user's resource → 404.
 - CORS only for `CORS_ORIGINS`. Upload: MIME sniffed by Tika (PDF/DOCX only), 5 MB limit.
-- Rate limit: Bucket4j, 20 tokens/hour/user on `/api/resumes` (upload), `/api/jds`, `/api/analyses`, `/api/rewrites`, `/api/proof` → 429 with `Retry-After`.
+- Rate limit: Bucket4j, 20 tokens/hour/user (gradual refill) on endpoints marked `@AiRateLimited`: upload resume,
+  create JD, create analysis, rewrites, proof → 429 with `Retry-After`; `X-RateLimit-Limit/Remaining` on every AI response.
 
 ## Configuration (env vars)
 | Var | Purpose | Default |
@@ -121,4 +124,7 @@ understands requirements but varies from run to run. Mixing them makes the score
 | `OPENAI_CHAT_MODEL` | chat model | `gpt-4o-mini` |
 | `OPENAI_EMBEDDING_MODEL` | embeddings | `text-embedding-3-small` |
 | `CORS_ORIGINS` | allowed origins | `http://localhost,http://localhost:5173` |
+| `AI_REQUESTS_PER_HOUR` | per-user AI quota | `20` |
+| `LLM_CACHE_ENABLED`, `LLM_CACHE_TTL` | Redis cache for AI answers/embeddings | `true`, `7d` |
+| `REDIS_PASSWORD` | Redis auth (managed Redis) | empty |
 | `VITE_API_BASE_URL` | frontend API base (Vercel) | `/api` |

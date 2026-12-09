@@ -20,9 +20,10 @@ import java.util.function.Function;
  *   <li>Builds a JSON schema from the target record and asks the model for exactly that shape.</li>
  *   <li>Validates the answer: JSON parse → JSON schema → caller's semantic checks.</li>
  *   <li>If anything fails, retries <b>once</b>, telling the model what was wrong.</li>
- *   <li>Logs task, model, attempt, latency and token usage for every call.</li>
+ *   <li>Logs task, model, attempt, latency, token usage and cache hit/miss for every call.</li>
  * </ol>
- * Redis caching keyed by SHA-256 of the inputs is added in Phase 4, inside this class.
+ * Validated answers and embeddings are cached ({@link LlmCache}, Redis) under a SHA-256 of
+ * everything that affects them, so asking the same question twice costs nothing the second time.
  */
 @Slf4j
 @Service
@@ -34,14 +35,24 @@ public class LlmService {
     private final JsonSchemaValidator schemaValidator;
     private final ObjectMapper objectMapper;
     private final LlmProperties props;
+    private final LlmCache cache;
     private final Map<Class<?>, String> schemas = new ConcurrentHashMap<>();
 
     public LlmService(LlmGateway gateway, JsonSchemaValidator schemaValidator, ObjectMapper objectMapper,
-                      LlmProperties props) {
+                      LlmProperties props, LlmCache cache) {
         this.gateway = gateway;
         this.schemaValidator = schemaValidator;
         this.objectMapper = objectMapper;
         this.props = props;
+        this.cache = cache;
+    }
+
+    /** Cache behaviour for one call. */
+    public enum CacheMode {
+        /** Use a cached answer if there is one, otherwise call the model and cache the answer. */
+        USE,
+        /** Always call the model ("Regenerate"), then replace the cached answer. */
+        REFRESH
     }
 
     /** Structured call with no extra semantic checks. */
@@ -49,13 +60,31 @@ public class LlmService {
         return structured(task, systemPrompt, userPrompt, type, t -> List.of());
     }
 
+    public <T> T structured(LlmTask task, String systemPrompt, String userPrompt, Class<T> type,
+                            Function<T, List<String>> semanticCheck) {
+        return structured(task, systemPrompt, userPrompt, type, semanticCheck, CacheMode.USE);
+    }
+
     /**
      * @param semanticCheck returns human-readable problems (empty = valid); they are sent back to the
      *                      model on the retry, so phrase them as instructions.
      */
     public <T> T structured(LlmTask task, String systemPrompt, String userPrompt, Class<T> type,
-                            Function<T, List<String>> semanticCheck) {
+                            Function<T, List<String>> semanticCheck, CacheMode mode) {
         String schema = schemaFor(type);
+        String key = CacheKeys.chat(props.chatModel(), task, schema, systemPrompt, userPrompt);
+        if (mode == CacheMode.USE) {
+            var cached = cache.getText(key);
+            if (cached.isPresent()) {
+                // Re-validated on the way out: an entry from an older schema simply counts as a miss.
+                ParseResult<T> hit = parse(cached.get(), schema, type, semanticCheck);
+                if (hit.problems().isEmpty()) {
+                    log.info("llm task={} cache=hit", task);
+                    return hit.value();
+                }
+                log.warn("llm task={} cached answer no longer valid, calling the model", task);
+            }
+        }
         String userMessage = userPrompt;
         List<String> problems = List.of();
 
@@ -67,10 +96,11 @@ public class LlmService {
 
             ParseResult<T> result = parse(completion.text(), schema, type, semanticCheck);
             problems = result.problems();
-            log.info("llm task={} model={} attempt={} latencyMs={} promptTokens={} completionTokens={} outcome={}",
+            log.info("llm task={} cache=miss model={} attempt={} latencyMs={} promptTokens={} completionTokens={} outcome={}",
                     task, completion.model(), attempt, latencyMs, completion.promptTokens(),
                     completion.completionTokens(), problems.isEmpty() ? "ok" : "invalid");
             if (problems.isEmpty()) {
+                cache.putText(key, stripFences(completion.text()));
                 return result.value();
             }
             log.warn("llm task={} attempt={} invalid output: {}", task, attempt, problems);
@@ -84,10 +114,19 @@ public class LlmService {
     /** Embedding of a text, truncated to the configured input limit. Always returns the configured dimensions. */
     public float[] embed(String text) {
         String input = truncate(text);
+        String key = CacheKeys.embedding(gateway.embeddingModel(), props.embeddingDimensions(), input);
+        var cached = cache.getVector(key);
+        if (cached.isPresent() && cached.get().length == props.embeddingDimensions()) {
+            log.info("llm task=EMBED cache=hit");
+            return cached.get();
+        }
         long start = System.nanoTime();
         float[] vector = gateway.embed(input);
-        log.info("llm task=EMBED model={} latencyMs={} inputChars={}", gateway.embeddingModel(),
+        log.info("llm task=EMBED cache=miss model={} latencyMs={} inputChars={}", gateway.embeddingModel(),
                 (System.nanoTime() - start) / 1_000_000, input.length());
+        if (vector != null && vector.length == props.embeddingDimensions()) {
+            cache.putVector(key, vector);
+        }
         if (vector == null || vector.length != props.embeddingDimensions()) {
             throw new LlmUnavailableException("Embedding has " + (vector == null ? 0 : vector.length)
                     + " dimensions, expected " + props.embeddingDimensions()

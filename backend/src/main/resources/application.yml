@@ -2,7 +2,8 @@ spring:
   application:
     name: resumefit
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/resumefit}
+    # Either a full JDBC URL (DB_URL) or its parts (DB_HOST/DB_PORT/DB_NAME, e.g. from Render).
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:resumefit}}
     username: ${DB_USER:resumefit}
     password: ${DB_PASSWORD:resumefit}
   jpa:
@@ -22,6 +23,15 @@ spring:
       max-request-size: 6MB
   jackson:
     default-property-inclusion: non_null
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      # Redis is only a cache here (no Redis repositories); stops startup log noise about JPA repos.
+      repositories:
+        enabled: false
   ai:
     openai:
       # Without a key the app still starts; AI endpoints answer 503 with a clear message.
@@ -50,6 +60,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Behind Render/nginx: trust X-Forwarded-* for scheme and client address.
+  forward-headers-strategy: framework
   error:
     include-message: never
 
@@ -79,6 +91,18 @@ app:
     temperature: ${OPENAI_TEMPERATURE:0.2}
     # Resume/JD text beyond this is cut before it's sent to the model (cost and prompt-size guard).
     max-input-chars: 30000
+  cache:
+    # LLM answers and embeddings are cached in Redis, keyed by SHA-256 of model + prompt + inputs.
+    enabled: ${LLM_CACHE_ENABLED:true}
+    ttl: ${LLM_CACHE_TTL:7d}
+  rate-limit:
+    # AI endpoints only (upload, JD parse, analysis, rewrites, proof). Per user, refilled gradually.
+    ai-requests-per-hour: ${AI_REQUESTS_PER_HOUR:20}
+  seed:
+    # Create the demo account on startup (idempotent). Needs SEED_DEMO_PASSWORD; no AI key required.
+    enabled: ${SEED_DEMO_DATA:false}
+    email: ${SEED_DEMO_EMAIL:demo@resumefit.dev}
+    password: ${SEED_DEMO_PASSWORD:}
   scoring:
     # Raw cosine similarity between two professional documents rarely leaves ~0.2-0.85, so it is
     # rescaled from [floor, ceiling] to 0-100 to make the embedding score meaningful.

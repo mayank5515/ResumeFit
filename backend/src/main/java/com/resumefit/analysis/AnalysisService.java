@@ -49,7 +49,7 @@ public class AnalysisService {
         ParsedJd parsedJd = jdService.parsed(jd);
 
         // 1) Semantic similarity of the full texts (cheap, deterministic).
-        double cosine = CosineSimilarity.of(resume.getEmbedding(), jd.getEmbedding());
+        double cosine = CosineSimilarity.of(resumeService.embedding(resume), jdService.embedding(jd));
         BigDecimal embeddingScore = scoring.embeddingScore(cosine);
 
         // 2) LLM rubric over the structured versions of both documents.

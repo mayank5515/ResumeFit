@@ -13,4 +13,6 @@ public interface JobDescriptionRepository extends JpaRepository<JobDescription, 
     List<JobDescription> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 
     List<JobDescription> findAllByIdInAndUserId(Collection<Long> ids, Long userId);
+
+    long countByUserId(Long userId);
 }

@@ -1,0 +1,28 @@
+Alex Morgan
+Software Engineer | alex.morgan@example.com | +1 555 0142 | Pune, India | github.com/alexmorgan-dev
+
+SUMMARY
+Backend-leaning software engineer with three years of experience building Java and Spring Boot services.
+
+SKILLS
+Java, Spring Boot, PostgreSQL, Redis, Docker, REST APIs, React, TypeScript, Git
+
+EXPERIENCE
+Software Engineer - Acme Retail (Jan 2023 - Present)
+- Built REST APIs in Java and Spring Boot for the order management system.
+- Designed PostgreSQL schemas and wrote migrations for the inventory service.
+- Containerised four services with Docker and set up local docker-compose environments.
+- Reviewed pull requests and mentored two interns on testing practices.
+
+Junior Developer - Brightline Labs (Jul 2021 - Dec 2022)
+- Maintained a React and TypeScript admin dashboard used by the support team.
+- Fixed production bugs in a Java monolith and added unit tests with JUnit.
+
+PROJECTS
+ShopLite - e-commerce demo (Spring Boot, React)
+- Cart, checkout and order history with JWT authentication.
+TaskFlow - personal kanban board (TypeScript, React)
+- Drag-and-drop boards with local storage persistence.
+
+EDUCATION
+B.Tech in Computer Science - State Technical University, 2021

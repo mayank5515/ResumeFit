@@ -7,12 +7,13 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
  * Runs the real app for local UI work <b>without an OpenAI key</b>: a throwaway pgvector Postgres
- * (Testcontainers) and {@link FakeLlmGateway} instead of OpenAI. Every analysis returns the same
+ * and Redis (Testcontainers) and {@link FakeLlmGateway} instead of OpenAI. Every analysis returns the same
  * canned result, so use it to click through the UI, not to judge AI quality.
  *
  * <pre>mvn spring-boot:test-run</pre>
@@ -45,6 +46,12 @@ public class TestResumeFitApplication {
         PostgreSQLContainer<?> postgres() {
             return new PostgreSQLContainer<>(
                     DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
+        }
+
+        @Bean
+        @ServiceConnection(name = "redis")
+        GenericContainer<?> redis() {
+            return new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
         }
 
         @Bean

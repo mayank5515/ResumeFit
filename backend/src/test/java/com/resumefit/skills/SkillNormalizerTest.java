@@ -78,4 +78,12 @@ class SkillNormalizerTest {
         assertThat(SkillNormalizer.mentions("Game engine in C++ and tools in C#", "C#")).isTrue();
         assertThat(SkillNormalizer.mentions("Migrated apps to .NET 8", ".NET")).isTrue();
     }
+
+    @Test
+    void impliedSkillsAreAddedConservatively() {
+        assertThat(SkillNormalizer.withImplied(List.of("Postgres", "SpringBoot", "TS")))
+                .contains("postgresql", "sql", "spring boot", "spring", "typescript", "javascript");
+        assertThat(SkillNormalizer.withImplied(List.of("Java"))).containsExactly("java");
+        assertThat(SkillNormalizer.withImplied(List.of("SQL"))).doesNotContain("postgresql"); // never the other way round
+    }
 }

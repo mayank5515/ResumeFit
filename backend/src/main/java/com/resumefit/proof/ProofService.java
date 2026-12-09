@@ -40,6 +40,11 @@ public class ProofService {
     public record ProofResponse(Long analysisId, List<ProofOfSkill> items) {}
 
     public ProofResponse generate(Long userId, Long analysisId) {
+        return generate(userId, analysisId, false);
+    }
+
+    /** @param regenerate skip the cached answer and ask the model again */
+    public ProofResponse generate(Long userId, Long analysisId, boolean regenerate) {
         Analysis analysis = analysisService.find(userId, analysisId);
         List<String> skills = skillsToProve(analysisService.gap(analysis));
         List<ProofOfSkill> items;
@@ -49,7 +54,8 @@ public class ProofService {
             ParsedResume resume = resumeService.parsed(resumeService.find(userId, analysis.getResumeId()));
             ParsedJd jd = jdService.parsed(jdService.find(userId, analysis.getJdId()));
             ProofBatch batch = llm.structured(LlmTask.PROOF_OF_SKILL, Prompts.PROOF_OF_SKILL,
-                    prompt(jd, resume, skills), ProofBatch.class, b -> b.problems(skills));
+                    prompt(jd, resume, skills), ProofBatch.class, b -> b.problems(skills),
+                    regenerate ? LlmService.CacheMode.REFRESH : LlmService.CacheMode.USE);
             items = inRequestedOrder(batch, skills);
         }
         analysisService.updateInsights(userId, analysisId, i -> i.withProofOfSkill(items));

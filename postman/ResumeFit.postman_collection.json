@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ResumeFit API",
-    "description": "ResumeFit API, Phase 1-3. Run the whole collection in order (Run collection): Register saves a token and the AI requests save resumeId / jdId / analysisId for the ones after them.\n\nVariables (Collection -> Variables):\n- baseUrl: http://localhost:8080 for a backend started from IntelliJ, http://localhost:8081 for the Docker backend container. Don't use http://localhost (nginx): it only forwards /api, so the health check would get the website.\n\nAI requests (Resumes / Job descriptions / Analyses) need OPENAI_API_KEY on the backend; without it they return 503 'AI features need OPENAI_API_KEY'. Each takes ~5-30 s.\n\nFile uploads use postman/sample-resume.pdf. Set Postman's working directory (Settings -> General -> Working directory) to the project root, or re-select the file in the request's Body tab.",
+    "description": "ResumeFit API, Phase 1-4. Run the whole collection in order (Run collection): Register saves a token and the AI requests save resumeId / jdId / analysisId for the ones after them.\n\nVariables (Collection -> Variables):\n- baseUrl: http://localhost:8080 for a backend started from IntelliJ, http://localhost:8081 for the Docker backend container. Don't use http://localhost (nginx): it only forwards /api, so the health check would get the website.\n\nAI requests (Resumes / Job descriptions / Analyses) need OPENAI_API_KEY on the backend; without it they return 503 'AI features need OPENAI_API_KEY'. Each takes ~5-30 s.\n\nFile uploads use postman/sample-resume.pdf. Set Postman's working directory (Settings -> General -> Working directory) to the project root, or re-select the file in the request's Body tab.\n\nAI requests are limited to 20 per hour per user (a full run uses about 14; each run registers a new user). Repeated identical AI work is served from the Redis cache.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -47,6 +47,18 @@
     },
     {
       "key": "childVersionId",
+      "value": ""
+    },
+    {
+      "key": "jd2Id",
+      "value": ""
+    },
+    {
+      "key": "jd3Id",
+      "value": ""
+    },
+    {
+      "key": "marketReportId",
       "value": ""
     }
   ],
@@ -1272,6 +1284,314 @@
       ]
     },
     {
+      "name": "Market, dashboard and quota",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create JD #2 (shows rate-limit headers)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('AI endpoints report the quota', () => {",
+                  "  pm.expect(pm.response.headers.get('X-RateLimit-Limit')).to.eql('20');",
+                  "  pm.expect(Number(pm.response.headers.get('X-RateLimit-Remaining'))).to.be.within(0, 19);",
+                  "});",
+                  "pm.collectionVariables.set('jd2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"Atlassian\",\n  \"role\": \"Java Developer\",\n  \"rawText\": \"Java Developer at Atlassian. Required: Java, Spring, PostgreSQL, Docker and REST APIs. Nice to have: AWS, Kubernetes and React. You will design services, review code and mentor juniors.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jds"
+          }
+        },
+        {
+          "name": "Create JD #3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('jd3Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"Zomato\",\n  \"role\": \"Backend Engineer\",\n  \"rawText\": \"Backend Engineer at Zomato. Must have: Java, Spring Boot, Kafka, Redis and microservices experience. Good to have: Go, AWS. You will build high-traffic ordering services.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jds"
+          }
+        },
+        {
+          "name": "Same JD text again → served from cache",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('fast: no AI call, the parse comes from Redis', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('same parsed requirements as the first time', () => pm.expect(pm.response.json().parsed.mustHave).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"Stripe\",\n  \"role\": \"Backend Engineer\",\n  \"rawText\": \"Backend Engineer at Stripe. You have 3+ years of Java and Spring Boot and hands-on experience with Kafka. Nice to have: Kubernetes, Redis. You will build and own backend services and APIs end to end.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jds"
+          }
+        },
+        {
+          "name": "Create market report (3 JDs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('covers the 3 JDs', () => { pm.expect(r.totalJds).to.eql(3); pm.expect(r.jds.length).to.eql(3); });",
+                  "pm.test('skills are normalized, counted and sorted by demand', () => {",
+                  "  pm.expect(r.skills).to.be.an('array').that.is.not.empty;",
+                  "  r.skills.forEach(s => {",
+                  "    pm.expect(s.skill).to.eql(s.skill.toLowerCase());",
+                  "    pm.expect(s.frequency).to.be.within(0, 100);",
+                  "    pm.expect(s.count).to.be.within(1, 3);",
+                  "    pm.expect(s.covered).to.be.a('boolean');",
+                  "  });",
+                  "  for (let i = 1; i < r.skills.length; i++) pm.expect(r.skills[i - 1].count).to.be.at.least(r.skills[i].count);",
+                  "  const names = r.skills.map(s => s.skill);",
+                  "  pm.expect(new Set(names).size).to.eql(names.length);",
+                  "});",
+                  "pm.test('frequency = count / JDs', () => r.skills.forEach(s => pm.expect(s.frequency).to.be.closeTo(s.count * 100 / 3, 0.06)));",
+                  "pm.test('summary', () => {",
+                  "  pm.expect(r.summary.topSkillsCovered).to.be.at.most(r.summary.topSkillsTotal);",
+                  "  pm.expect(r.summary.topMissing).to.be.an('array');",
+                  "});",
+                  "pm.collectionVariables.set('marketReportId', r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"jdIds\": [{{jdId}}, {{jd2Id}}, {{jd3Id}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/market-reports"
+          }
+        },
+        {
+          "name": "Market report with 2 JDs → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('explains the 3-10 rule', () => pm.expect(pm.response.json().fieldErrors[0].message).to.include('between 3 and 10'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"jdIds\": [{{jdId}}, {{jd2Id}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/market-reports"
+          }
+        },
+        {
+          "name": "Market report with a duplicate JD → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('says no duplicates', () => pm.expect(pm.response.json().message).to.include('no duplicates'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumeId\": {{resumeId}},\n  \"jdIds\": [{{jdId}}, {{jdId}}, {{jd2Id}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/market-reports"
+          }
+        },
+        {
+          "name": "List market reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('contains the report', () => pm.expect(pm.response.json().map(r => r.id)).to.include(Number(pm.collectionVariables.get('marketReportId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/market-reports"
+          }
+        },
+        {
+          "name": "Get market report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has skills', () => pm.expect(pm.response.json().skills).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/market-reports/{{marketReportId}}"
+          }
+        },
+        {
+          "name": "Dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('counts everything', () => {",
+                  "  pm.expect(d.counts.resumes).to.be.at.least(1);",
+                  "  pm.expect(d.counts.jobDescriptions).to.be.at.least(3);",
+                  "  pm.expect(d.counts.analyses).to.be.at.least(1);",
+                  "  pm.expect(d.counts.marketReports).to.be.at.least(1);",
+                  "  pm.expect(d.counts.averageScore).to.be.within(0, 100);",
+                  "});",
+                  "pm.test('recent lists and quota', () => {",
+                  "  pm.expect(d.recentAnalyses.length).to.be.at.most(5);",
+                  "  pm.expect(d.recentMarketReports[0].jdCount).to.eql(3);",
+                  "  pm.expect(d.aiQuota.limit).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard"
+          }
+        },
+        {
+          "name": "AI quota",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const q = pm.response.json();",
+                  "pm.test('limit, remaining and wait', () => {",
+                  "  pm.expect(q.limit).to.eql(20);",
+                  "  pm.expect(q.remaining).to.be.within(0, 20);",
+                  "  pm.expect(q.secondsUntilNext).to.be.at.least(0);",
+                  "});",
+                  "pm.test('reading the quota does not use it (no rate-limit header)', () =>",
+                  "  pm.expect(pm.response.headers.get('X-RateLimit-Remaining')).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quota"
+          }
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "auth": {
         "type": "bearer",
@@ -1284,6 +1604,24 @@
         ]
       },
       "item": [
+        {
+          "name": "Delete market report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/market-reports/{{marketReportId}}"
+          }
+        },
         {
           "name": "Delete version v1 (child is kept)",
           "event": [

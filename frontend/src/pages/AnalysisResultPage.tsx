@@ -203,7 +203,7 @@ function RewritesSection({
 }) {
   const patch = useAnalysisPatch(a.id)
   const generate = useMutation({
-    mutationFn: () => analysesApi.generateRewrites(a.id),
+    mutationFn: (regenerate: boolean) => analysesApi.generateRewrites(a.id, { regenerate }),
     onSuccess: (res) => {
       patch({ rewrites: res.rewrites })
       onRegenerated()
@@ -226,7 +226,7 @@ function RewritesSection({
         </div>
         {rewrites && (
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => generate.mutate()} loading={generate.isPending}>
+            <Button variant="ghost" onClick={() => generate.mutate(true)} loading={generate.isPending}>
               Regenerate
             </Button>
             {acceptedCount > 0 && (
@@ -248,7 +248,7 @@ function RewritesSection({
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
           <p className="text-sm text-slate-600">Get honest rewrites of your bullets for this job, then accept the ones you like.</p>
           <div className="mt-3 flex items-center justify-center gap-3">
-            <Button variant="primary" onClick={() => generate.mutate()} loading={generate.isPending}>
+            <Button variant="primary" onClick={() => generate.mutate(false)} loading={generate.isPending}>
               Rewrite my bullets
             </Button>
             {generate.isPending && (
@@ -284,7 +284,7 @@ function RewritesSection({
 function ProofSection({ a }: { a: AnalysisDetail }) {
   const patch = useAnalysisPatch(a.id)
   const generate = useMutation({
-    mutationFn: () => analysesApi.generateProof(a.id),
+    mutationFn: (regenerate: boolean) => analysesApi.generateProof(a.id, { regenerate }),
     onSuccess: (res) => patch({ proofOfSkill: res.items }),
   })
   const stage = useStagedMessage(generate.isPending, PROOF_STAGES)
@@ -305,7 +305,7 @@ function ProofSection({ a }: { a: AnalysisDetail }) {
           <p className="text-sm text-slate-500">Small projects that would give you real evidence for each gap.</p>
         </div>
         {a.proofOfSkill && gaps > 0 && (
-          <Button variant="ghost" onClick={() => generate.mutate()} loading={generate.isPending}>
+          <Button variant="ghost" onClick={() => generate.mutate(true)} loading={generate.isPending}>
             Regenerate
           </Button>
         )}
@@ -327,7 +327,7 @@ function ProofSection({ a }: { a: AnalysisDetail }) {
             {gaps} {gaps === 1 ? 'skill needs' : 'skills need'} evidence. Get one concrete project idea for each.
           </p>
           <div className="mt-3 flex items-center justify-center gap-3">
-            <Button variant="primary" onClick={() => generate.mutate()} loading={generate.isPending}>
+            <Button variant="primary" onClick={() => generate.mutate(false)} loading={generate.isPending}>
               Suggest projects
             </Button>
             {generate.isPending && (

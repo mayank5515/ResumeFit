@@ -60,11 +60,14 @@ export const analysesApi = {
   list: () => api<AnalysisSummary[]>('/analyses'),
   get: (id: number) => api<AnalysisDetail>(`/analyses/${id}`),
   create: (input: CreateAnalysisInput) => api<AnalysisDetail>('/analyses', { method: 'POST', body: { ...input } }),
-  generateRewrites: (id: number, bulletIds?: string[]) =>
-    api<{ analysisId: number; rewrites: BulletRewrite[] }>(`/analyses/${id}/rewrites`, {
+  /** regenerate=true skips the server's cached answer and asks the AI again. */
+  generateRewrites: (id: number, opts: { bulletIds?: string[]; regenerate?: boolean } = {}) =>
+    api<{ analysisId: number; rewrites: BulletRewrite[] }>(
+      `/analyses/${id}/rewrites${opts.regenerate ? '?regenerate=true' : ''}`,
+      { method: 'POST', body: opts.bulletIds ? { bulletIds: opts.bulletIds } : {} },
+    ),
+  generateProof: (id: number, opts: { regenerate?: boolean } = {}) =>
+    api<{ analysisId: number; items: ProofOfSkill[] }>(`/analyses/${id}/proof${opts.regenerate ? '?regenerate=true' : ''}`, {
       method: 'POST',
-      body: bulletIds ? { bulletIds } : {},
     }),
-  generateProof: (id: number) =>
-    api<{ analysisId: number; items: ProofOfSkill[] }>(`/analyses/${id}/proof`, { method: 'POST' }),
 }

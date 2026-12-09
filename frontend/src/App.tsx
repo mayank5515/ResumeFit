@@ -3,7 +3,6 @@ import { Route, Routes } from 'react-router-dom'
 import { ProtectedRoute, PublicOnlyRoute } from './auth/RouteGuards'
 import { AppShell } from './components/AppShell'
 import { CardSkeleton } from './components/Skeleton'
-import ComingSoonPage from './pages/ComingSoonPage'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import NewAnalysisPage from './pages/NewAnalysisPage'
@@ -15,6 +14,7 @@ import ResumesPage from './pages/ResumesPage'
 const AnalysisResultPage = lazy(() => import('./pages/AnalysisResultPage'))
 // The diff viewer is heavy too; only the Versions page needs it.
 const VersionsPage = lazy(() => import('./pages/VersionsPage'))
+const MarketPage = lazy(() => import('./pages/MarketPage'))
 
 export default function App() {
   return (
@@ -44,7 +44,14 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route path="market" element={<ComingSoonPage title="Market view" subtitle="Skill demand across several job descriptions." phase={4} />} />
+          <Route
+            path="market"
+            element={
+              <Suspense fallback={<CardSkeleton lines={4} />}>
+                <MarketPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

@@ -2,6 +2,9 @@ app:
   jwt:
     secret: test-secret-that-is-definitely-longer-than-32-bytes
     expiry-minutes: 60
+  rate-limit:
+    # Shared test context: high enough that no test trips it by accident (RateLimitIT sets its own).
+    ai-requests-per-hour: 1000
 
 spring:
   ai:

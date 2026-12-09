@@ -2,6 +2,7 @@ package com.resumefit.resume;
 
 import com.resumefit.resume.ResumeDtos.ResumeDetail;
 import com.resumefit.resume.ResumeDtos.ResumeSummary;
+import com.resumefit.ratelimit.AiRateLimited;
 import com.resumefit.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class ResumeController {
     private final ResumeService resumeService;
     private final CurrentUser currentUser;
 
+    @AiRateLimited
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ResumeDetail upload(@RequestParam("file") MultipartFile file) {

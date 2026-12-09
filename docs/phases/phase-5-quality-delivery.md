@@ -1,32 +1,153 @@
 # Phase 5 — Tests, seed data, CI, README, deployment
 
-**Status:** ⬜ Not started
+**Status:** ✅ Done (2026-12-07)
 
 ## Goal
-Make the project trustworthy and shippable: automated tests, a demo account, CI on every push, and clear docs to deploy it.
+Make the project trustworthy and shippable: a demo account, automated checks on every push, a README that explains the
+project and its decisions, and configuration to deploy it on Render (backend) and Vercel (frontend).
 
-## What gets built
-| Area | Files |
-|------|-------|
-| Unit tests | `ScoringServiceTest`, `CosineSimilarityTest`, `SkillNormalizerTest`, `DiffServiceTest`, `UnsupportedClaimDetectorTest` |
-| Integration tests | `AbstractIntegrationTest` (Testcontainers `pgvector/pgvector:pg16` + Redis), `AuthFlowIT`, `ResumeAnalysisIT`, `UserScopingIT`, `RateLimitIT`; LLM mocked with `StubLlmService` + JSON fixtures |
-| Seed | `SeedDataRunner` (profile `seed`) or `scripts/seed.sql` + sample resume + 3 sample JDs under `backend/src/main/resources/seed/` |
-| CI | `.github/workflows/ci.yml`: backend `mvn verify` (Docker available on ubuntu runners), frontend `npm ci && npm run lint && npm run build` |
-| Docs | `README.md` (problem, features, Mermaid architecture, screenshots placeholder, setup, env vars, deploy, design decisions) |
-| Deploy | `render.yaml` (backend + Postgres + Redis), `frontend/vercel.json` (SPA rewrites), production `application-prod.yml` |
+---
 
-## Steps
-1. Unit tests for the pure classes (edge cases: zero vectors, score clamping, alias chains, empty diffs).
-2. Integration tests: the full HTTP flow with MockMvc against real Postgres/Redis containers; user A can't read user B's data (404).
-3. Seed: demo user `demo@resumefit.dev` (password from env `SEED_DEMO_PASSWORD`), 1 resume with pre-parsed JSON
-   and embeddings from fixtures (no OpenAI needed), 3 JDs.
-4. CI workflow with caching for Maven and npm.
-5. README plus the deployment guide: Render (Docker web service, managed Postgres with pgvector, Key Value/Redis,
-   env vars) and Vercel (root `frontend`, `VITE_API_BASE_URL`, CORS origin set on the backend).
+## What was built
 
-## How to verify
-- `mvn verify` green locally and in GitHub Actions; no network calls to OpenAI in tests.
-- A fresh `docker compose up` with `SPRING_PROFILES_ACTIVE=seed` → log in as the demo user → the dashboard already shows data.
+### Seed data (demo account)
+| File | What it does |
+|---|---|
+| `backend/src/main/java/com/resumefit/seed/DemoDataSeeder.java` | On startup with `SEED_DEMO_DATA=true`: creates **demo@resumefit.dev** (password from `SEED_DEMO_PASSWORD`), **1 resume, 3 job descriptions and a market report** |
+| `seed/SeedProperties.java` | `app.seed.enabled / email / password` |
+| `backend/src/main/resources/seed/` | `demo-resume.txt` (raw text), `demo-resume.json` (parsed, with contact and summary), `demo-jds.json` (3 JDs from **fictional companies**: Northwind Payments, Bluepeak Software, QuickBite) |
 
-## Notes
-_(filled in at the end of the phase)_
+- **Needs no OpenAI key:** the documents are inserted already parsed, and the market report is pure Java, so the demo
+  account can be browsed, downloaded from and shown in the market view without AI.
+- **Idempotent:** if the demo user exists, nothing happens, so it's safe to leave it on across restarts.
+- No password = no seed (a warning is logged), so a demo account with a known password can't appear by accident.
+- Fictional companies on purpose: invented job postings under real company names could mislead anyone visiting a public demo.
+
+### Lazy embeddings
+`ResumeService.embedding()` / `JdService.embedding()`: a resume or JD stored **without** an embedding (the seeded ones)
+gets it computed and saved the first time an analysis needs it. `AnalysisService` now always goes through these.
+
+### Market coverage: implied skills
+`SkillNormalizer.withImplied()`: a small, conservative map. **PostgreSQL / MySQL / SQL Server / Oracle / MariaDB / SQLite →
+SQL**, Spring Boot → Spring, TypeScript → JavaScript, Next.js → React, GitHub Actions / Jenkins / GitLab CI → CI/CD.
+Found through the demo: someone with PostgreSQL was shown "sql" as a gap. It only works one way ("SQL" never implies
+"PostgreSQL") and is used for market-view coverage.
+
+### Deploy-friendly configuration
+- `application.yml`: the database can be a full `DB_URL` **or** `DB_HOST` + `DB_PORT` + `DB_NAME` (what Render provides);
+  `server.forward-headers-strategy: framework` for running behind Render's proxy or nginx.
+- `backend/Dockerfile`: the health check uses `${PORT:-8080}` (Render runs containers on `$PORT`, usually 10000).
+- `docker-compose.yml` and `.env.example`: `SEED_DEMO_DATA`, `SEED_DEMO_EMAIL`, `SEED_DEMO_PASSWORD`.
+
+### CI: `.github/workflows/ci.yml`
+| Job | What it runs |
+|---|---|
+| **Backend** | Java 21 (Temurin) + Maven cache → `mvn -B verify`: all unit and integration tests. Testcontainers starts pgvector Postgres and Redis on the runner's Docker; the AI is faked (no key, no cost). Test reports are uploaded if it fails |
+| **Frontend** | Node 24 + npm cache → `npm ci`, `npm run lint`, `npm test`, `npm run build` |
+| **Docker** | After both pass: builds the backend and frontend images (no push), with layer caching, to catch Dockerfile breakage before a deploy does |
+
+Runs on every push to `main` and every pull request; a newer commit cancels the older run. Read-only permissions.
+Checked locally with **actionlint**: no findings.
+
+### Deployment
+| File | What it does |
+|---|---|
+| `render.yaml` | Render Blueprint: **backend** (Docker web service, health check `/actuator/health/readiness`), **PostgreSQL**, **Key Value (Redis)** with LRU eviction, all wired together; `JWT_SECRET` generated by Render; `OPENAI_API_KEY` and `CORS_ORIGINS` asked for at setup and never stored in the repo; private networking only (`ipAllowList: []`) |
+| `frontend/vercel.json` | Vite build, SPA routing (every path → `index.html`), long-lived caching for hashed assets, security headers |
+
+### README.md
+Problem statement, feature table, screenshots placeholder, **architecture diagram (Mermaid)**, tech list, local setup
+(`docker compose up`), development mode, tests, **every environment variable**, a **step-by-step Render + Vercel guide**,
+and **design decisions**: why hybrid scoring, how hallucinations are prevented, caching, rate limiting, data isolation,
+and a market view without AI.
+
+### Tests
+| | Count | New in Phase 5 |
+|---|---|---|
+| Backend unit (Surefire) | **124** | `SeedFixturesTest` (fixtures load, header and bullet IDs, only fictional companies), implied-skill tests in `SkillNormalizerTest` and `MarketAggregatorTest` |
+| Backend integration (Failsafe, Testcontainers) | **41** | `DemoDataSeederIT` (own context with seeding on: demo login works, resume/3 JDs/market report exist with **no AI call**, running it again changes nothing, the **first analysis on seeded data computes the missing embeddings**) |
+| Frontend (Vitest) | **15** | `format.test.ts` (score bands, rounding, seniority labels), `files.test.ts` (PDF/DOCX/size/empty checks), `client.test.ts` (`ApiError`, error messages, download file names) |
+
+The spec's required coverage is all there: unit tests for **scoring** (`ScoringServiceTest`, `CosineSimilarityTest`),
+**skill normalization** (`SkillNormalizerTest`), **diff** (`DiffServiceTest`); integration tests with Testcontainers;
+the LLM mocked through `FakeLlmGateway`.
+
+---
+
+## How to test
+
+### 0. Before testing
+- **Restart the IntelliJ backend** (new code). Nothing new is required. To try the demo account, add
+  `SEED_DEMO_DATA=true` and `SEED_DEMO_PASSWORD=<8+ chars>` to the run configuration.
+- Docker stack: `docker compose up --build -d`.
+
+### 1. All automated checks (what CI runs)
+```powershell
+cd backend; mvn verify
+```
+Expect `Tests run: 124` and `Tests run: 41`, `BUILD SUCCESS`.
+```powershell
+cd frontend; npm run lint; npm test; npm run build
+```
+Expect no lint output, `Tests 15 passed`, `✓ built`.
+
+### 2. Demo account
+**Docker:** add to `.env`:
+```
+SEED_DEMO_DATA=true
+SEED_DEMO_PASSWORD=choose-a-demo-password
+```
+then
+```powershell
+docker compose up -d backend
+```
+Check the log:
+```powershell
+docker compose logs backend | Select-String "seed"
+```
+It should show `seed: created demo account demo@resumefit.dev with 1 resume, 3 job descriptions and a market report`.
+Restart again: it logs `seed skipped: demo account … already exists` (idempotent).
+
+Then log in at http://localhost as **demo@resumefit.dev** with your password and check:
+1. **Resumes:** `alex-morgan-resume.pdf` with Alex Morgan's header, 9 skills, 2 jobs, 2 projects; **Download PDF/DOCX** works.
+2. **Market view:** a ready-made report over 3 JDs: "You cover 6 of the 10 most-asked skills", with **sql shown as covered**
+   (from PostgreSQL) and gaps such as aws, kafka, kubernetes.
+3. **New analysis → Use a saved one** → pick a JD → Analyze (needs the OpenAI key). The backend logs
+   `resume embedding backfilled` and `jd embedding backfilled` once; later analyses don't.
+4. Set `SEED_DEMO_DATA=false` again afterwards if you like (leaving it on is harmless).
+
+**Without any key:** `cd backend; mvn spring-boot:test-run "-Dspring-boot.run.arguments=--app.seed.enabled=true --app.seed.password=demo-pass-2026"`
+starts a throwaway copy with the demo account (fake AI) on port 8080.
+
+### 3. CI on GitHub
+After you push to GitHub, open **Actions → CI**: three jobs (Backend, Frontend, Docker images build) should go green.
+The backend job takes about 4–6 minutes (Testcontainers pulls Postgres and Redis images on first run).
+
+### 4. Deployment
+Follow **README → Deploy** step by step: Render Blueprint → enter `OPENAI_API_KEY` → Vercel with Root Directory `frontend`
+and `VITE_API_BASE_URL` → set `CORS_ORIGINS` on Render to the Vercel URL. Then check:
+- `https://<render-service>.onrender.com/actuator/health` → `{"status":"UP"…}`;
+- the Vercel URL → register → upload `postman/sample-resume.pdf` → analysis works;
+- downloads work (they need `Content-Disposition` exposed by CORS, which is configured).
+
+Locally verified: the backend container runs with Render-style settings (`PORT=10000`, database as `DB_HOST`/`DB_PORT`/
+`DB_NAME`) and its health check passes on that port.
+
+### 5. README
+Open `README.md` on GitHub (or a Markdown preview). The Mermaid diagram renders on GitHub. Add real screenshots to
+`docs/screenshots/` and uncomment the table in the Screenshots section.
+
+---
+
+## Decisions and notes
+- **Seed through the app, not SQL.** A Java `ApplicationRunner` reuses the real records, password hashing and
+  market aggregation, so the seed can't drift from the schema; Flyway stays for schema only.
+- **Seeded data has no embeddings, on purpose.** Real embeddings need the AI, and fake ones would give nonsense
+  similarity scores. Lazy embeddings fill them in on first use, which also makes the app robust to any row stored without one.
+- **CI uses the fake LLM.** Tests are deterministic, free and don't need secrets, so forks and pull requests can run
+  them too. Real-AI behaviour is checked by hand with Postman.
+- **Render free plan caveats** (sleeping service, 30-day database) are written in `render.yaml` and the README; switching to
+  paid plans means only changing `plan:` values.
+- **Screenshots are a placeholder**, as the spec says. Real ones are best taken from your deployed instance.
+- Not included: pushing Docker images to a registry, or automatic deploys from CI. Render and Vercel already deploy on
+  every push to `main` when connected to the repo.

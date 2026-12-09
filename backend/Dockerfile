@@ -14,6 +14,7 @@ COPY --from=build /app/app.jar app.jar
 USER app
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
-HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=5 \
-  CMD wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP || exit 1
+# Hosts like Render set $PORT; locally it's 8080.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=5 \
+  CMD wget -qO- "http://localhost:${PORT:-8080}/actuator/health/readiness" | grep -q UP || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

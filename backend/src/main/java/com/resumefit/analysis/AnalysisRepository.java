@@ -14,6 +14,11 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
 
     List<Analysis> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 
+    long countByUserId(Long userId);
+
+    @Query("select avg(a.score) from Analysis a where a.userId = :userId")
+    Double averageScore(@Param("userId") Long userId);
+
     /** List view in one query: joins the resume file name and the JD company/role. */
     @Query("""
             select new com.resumefit.analysis.AnalysisDtos$AnalysisSummary(

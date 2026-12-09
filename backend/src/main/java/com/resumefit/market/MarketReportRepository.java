@@ -10,4 +10,6 @@ public interface MarketReportRepository extends JpaRepository<MarketReport, Long
     Optional<MarketReport> findByIdAndUserId(Long id, Long userId);
 
     List<MarketReport> findAllByUserIdOrderByCreatedAtDesc(Long userId);
+
+    long countByUserId(Long userId);
 }

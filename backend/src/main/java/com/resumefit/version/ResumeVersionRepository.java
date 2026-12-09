@@ -10,4 +10,6 @@ public interface ResumeVersionRepository extends JpaRepository<ResumeVersion, Lo
     Optional<ResumeVersion> findByIdAndUserId(Long id, Long userId);
 
     List<ResumeVersion> findAllByUserIdOrderByCreatedAtDesc(Long userId);
+
+    long countByUserId(Long userId);
 }

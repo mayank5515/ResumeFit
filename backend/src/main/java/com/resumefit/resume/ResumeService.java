@@ -84,6 +84,16 @@ public class ResumeService {
         return resumes.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Resume", id));
     }
 
+    /** The resume's embedding, computed and stored on first use if it's missing (e.g. seeded data). */
+    public float[] embedding(Resume r) {
+        if (r.getEmbedding() == null) {
+            r.setEmbedding(llm.embed(r.getRawText()));
+            resumes.save(r);
+            log.info("resume embedding backfilled id={}", r.getId());
+        }
+        return r.getEmbedding();
+    }
+
     /** Header text sent for backfill: names and contact details sit at the top of a resume. */
     private static final int HEADER_CHARS = 4000;
 
