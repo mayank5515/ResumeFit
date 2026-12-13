@@ -131,10 +131,10 @@ and no cost). Frontend: 15 Vitest unit tests. A Postman collection with 59 reque
 | `OPENAI_API_KEY` | AI features (without it they answer 503) | — |
 | `OPENAI_CHAT_MODEL` / `OPENAI_EMBEDDING_MODEL` | Models (the embedding must have 1536 dimensions) | `gpt-4o-mini` / `text-embedding-3-small` |
 | `OPENAI_TEMPERATURE` | Leave empty for models that only accept the default | `0.2` |
-| `DB_URL` **or** `DB_HOST` + `DB_PORT` + `DB_NAME` | PostgreSQL (with pgvector) | `localhost:5432/resumefit` |
+| `DB_URL` **or** `DB_HOST` + `DB_PORT` + `DB_NAME` **or** `DATABASE_URL` (`postgresql://user:pass@host:port/db`, as Render provides) | PostgreSQL (with pgvector) | `localhost:5432/resumefit` |
 | `DB_USER` / `DB_PASSWORD` | Database login | `resumefit` / `resumefit` |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Database created by docker compose | `resumefit` |
-| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis for the AI cache | `localhost` / `6379` / — |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` **or** `REDIS_URL` (`redis://host:port`) | Redis for the AI cache | `localhost` / `6379` / — |
 | `AI_REQUESTS_PER_HOUR` | Per-user AI quota | `20` |
 | `LLM_CACHE_ENABLED` / `LLM_CACHE_TTL` | AI answer cache | `true` / `7d` |
 | `CORS_ORIGINS` | Origins allowed to call the API directly (your frontend URL) | `http://localhost,http://localhost:5173` |

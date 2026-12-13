@@ -13,22 +13,14 @@ services:
     plan: free
     region: singapore
     healthCheckPath: /actuator/health/readiness
-    autoDeploy: true
+    autoDeployTrigger: commit          # redeploy on every push to main
     envVars:
-      - key: DB_HOST
-        fromDatabase: { name: resumefit-db, property: host }
-      - key: DB_PORT
-        fromDatabase: { name: resumefit-db, property: port }
-      - key: DB_NAME
-        fromDatabase: { name: resumefit-db, property: database }
-      - key: DB_USER
-        fromDatabase: { name: resumefit-db, property: user }
-      - key: DB_PASSWORD
-        fromDatabase: { name: resumefit-db, property: password }
-      - key: REDIS_HOST
-        fromService: { type: keyvalue, name: resumefit-cache, property: host }
-      - key: REDIS_PORT
-        fromService: { type: keyvalue, name: resumefit-cache, property: port }
+      # Render provides connection strings; the backend turns them into Spring settings
+      # (config/PlatformUrlsPostProcessor).
+      - key: DATABASE_URL
+        fromDatabase: { name: resumefit-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: resumefit-cache, property: connectionString }
       - key: JWT_SECRET
         generateValue: true          # random 256-bit value, generated once by Render
       - key: OPENAI_API_KEY
